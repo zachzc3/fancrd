@@ -116,7 +116,7 @@ export function renderJoin(root) {
   root.innerHTML = `
   <section class="auth auth--wide">
     <h1>Create your Fancrd</h1>
-    <p class="muted">Launching with NFL, college football and MLB.</p>
+    <p class="muted">Launching with the NFL, college football, MLB and the NBA.</p>
     ${googleBlock}
     <form class="form" id="join" novalidate>
       <label class="field"><span>Email</span><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required><small class="err" data-err="email"></small></label>

@@ -74,7 +74,7 @@ export function renderLog(root) {
     <label class="field"><span>Notes</span><textarea name="notes" rows="3" placeholder="Best moment, where you sat, what you ate…"></textarea></label>
     <p class="err" data-form-err></p>
     <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">${editing ? 'Save changes' : 'Fancrd it'}</button></div>
-    <p class="muted small credits">Game details from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> (CC BY 4.0), <a href="https://collegefootballdata.com">CollegeFootballData.com</a> and Retrosheet. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
+    <p class="muted small credits">Game details from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> (CC BY 4.0), <a href="https://collegefootballdata.com">CollegeFootballData.com</a>, NBA results from <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">FiveThirtyEight</a> (CC BY 4.0) and Wikipedia game logs (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), and Retrosheet. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
   </form>`;
 
   const form = root.querySelector('#log-form');

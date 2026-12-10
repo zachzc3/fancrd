@@ -43,7 +43,7 @@ export function renderHome(root) {
           ? '<a class="btn btn--primary" href="#/log">Log a game</a><a class="btn btn--ghost" href="#/profile">View my Fancrd</a>'
           : '<a class="btn btn--ghost" href="#/profile">See a sample profile</a>'}
       </div>
-      <p class="muted small">Launching with NFL · College Football · MLB</p>
+      <p class="muted small">Launching with NFL · College Football · MLB · NBA</p>
     </div>
     <div class="hero__art" aria-hidden="true">
       <div class="hero__field"></div>

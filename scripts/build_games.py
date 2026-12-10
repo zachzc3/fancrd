@@ -6,6 +6,8 @@ Reads the data the sims already downloaded:
   NFL  nfl-cross-era-sim/raw/games.csv              nflverse schedules, 1999 on (CC BY 4.0)
   MLB  mlb-cross-era-sim/raw/gl1871_2025/*.txt      Retrosheet game logs (free with Retrosheet's notice)
   CFB  cfb-cross-era-sim/history.json                CollegeFootballData, every FBS game since 1869
+  NBA  nba-cross-era-sim/games.json                  FiveThirtyEight (CC BY 4.0) to June 2023, then Wikipedia
+                                                     game logs (CC BY-SA 4.0)
 
 Only games played at a Fancrd venue (js/data/venues.js and the generated js/data/venues-cfb.js) are kept, filed by the calendar year of the
 game date, so the browser fetches one small file per lookup. Each game is an array:
@@ -110,6 +112,37 @@ for g in H['games']:
     hn, an = tname.get(g[2], ''), tname.get(g[3], '')
     ot = len(g) > 13 and g[13] is not None and g[13] >= 0
     add('CFB', date, v, team_id.get(g[3]), team_id.get(g[2]), g[5], g[4], '', (1 if g[6] else 0) | (2 if ot else 0), an, hn)
+
+# ---------- NBA (FiveThirtyEight to June 2023, then Wikipedia game logs, via the NBA sim) ----------
+# games.json has no arena, so a home game is placed in the home team's current arena from the day the
+# team moved in. Team codes are franchises (OKC includes Seattle, BKN New Jersey). Neutral-site games
+# (the 2020 bubble, games abroad) are skipped, as are the Hornets' 2005-07 Katrina seasons in Oklahoma City.
+NBA_ARENA = {
+    'ATL': [('state-farm-arena', '1999-09-01')], 'BOS': [('td-garden', '1995-09-01')],
+    'BKN': [('barclays-center', '2012-09-01')], 'CHA': [('spectrum-center', '2005-09-01')],
+    'CHI': [('united-center', '1994-08-01')], 'CLE': [('rocket-arena', '1994-09-01')],
+    'DAL': [('american-airlines-center', '2001-07-01')], 'DEN': [('ball-arena', '1999-09-01')],
+    'DET': [('little-caesars-arena', '2017-09-01')], 'GSW': [('chase-center', '2019-09-01')],
+    'HOU': [('toyota-center', '2003-09-01')], 'IND': [('gainbridge-fieldhouse', '1999-11-06')],
+    'LAC': [('crypto-com-arena', '1999-10-01', '2024-07-01'), ('intuit-dome', '2024-07-01')],
+    'LAL': [('crypto-com-arena', '1999-10-01')], 'MEM': [('fedexforum', '2004-09-01')],
+    'MIA': [('kaseya-center', '2000-01-02')], 'MIL': [('fiserv-forum', '2018-09-01')],
+    'MIN': [('target-center', '1990-09-01')],
+    'NOP': [('smoothie-king-center', '2002-09-01', '2005-07-01'), ('smoothie-king-center', '2007-07-01')],
+    'NYK': [('madison-square-garden', '1968-02-14')], 'OKC': [('paycom-center', '2008-09-01')],
+    'ORL': [('kia-center', '2010-09-01')], 'PHI': [('xfinity-mobile-arena', '1996-09-01')],
+    'PHX': [('mortgage-matchup-center', '1992-06-01')], 'POR': [('moda-center', '1995-09-01')],
+    'SAC': [('golden-1-center', '2016-09-01')], 'SAS': [('frost-bank-center', '2002-09-01')],
+    'TOR': [('scotiabank-arena', '1999-02-20')], 'UTA': [('delta-center', '1991-09-01')],
+    'WAS': [('capital-one-arena', '1997-12-02')],
+}
+nba_names = {t['id']: t['nm'] for t in json.load(open(os.path.join(SIMS, 'nba-cross-era-sim', 'teams.json'), encoding='utf8'))}
+nba_team = lambda c: 'nba-' + c.lower() if c in NBA_ARENA else None
+for season, date, home, away, hs, as_, neutral, *_ in json.load(open(os.path.join(SIMS, 'nba-cross-era-sim', 'games.json'), encoding='utf8')):
+    if neutral: continue
+    v = next((r[0] for r in NBA_ARENA.get(home, []) if r[1] <= date and (len(r) < 3 or date < r[2])), None)
+    if not v: continue
+    add('NBA', date, v, nba_team(away), nba_team(home), as_, hs, '', 0, nba_names.get(away, away), nba_names.get(home, home))
 
 # ---------- write ----------
 n = 0

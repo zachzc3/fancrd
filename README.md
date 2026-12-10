@@ -44,6 +44,7 @@ First `python scripts/build_venues.py C:/Users/zachc/Documents/Websites` regener
 | NFL | nflverse schedules (CC BY 4.0), from `nfl-cross-era-sim/raw/games.csv` | 1999–2026, with local start times |
 | CFB | CollegeFootballData, from `cfb-cross-era-sim/history.json` | 1883–2026 |
 | MLB | Retrosheet game logs, from `mlb-cross-era-sim/raw/gl1871_2025` | 1912–2025 (2026 once Retrosheet publishes it) |
+| NBA | FiveThirtyEight (CC BY 4.0) to June 2023, then Wikipedia game logs (CC BY-SA 4.0), from `nba-cross-era-sim/games.json` | Each team's home games since it moved into its current arena (Knicks at MSG since 1968, most others since the 1990s–2010s); no start times, overtime or neutral sites |
 
 The log page shows the attribution and Retrosheet's required notice. Rerun the script after a sim refreshes its data.
 
