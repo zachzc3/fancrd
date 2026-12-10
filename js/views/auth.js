@@ -50,7 +50,7 @@ const unavailable = root => {
 
 const friendlyAuthError = err => {
   const msg = err?.message || '';
-  if (/invalid login/i.test(msg)) return 'That email and password don’t match.';
+  if (/invalid login/i.test(msg)) return 'That email or username and password don’t match.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link.';
   if (/rate limit|security purposes/i.test(msg)) return 'Too many attempts. Please wait a few minutes and try again.';
   if (/already registered/i.test(msg)) return 'That email already has an account. Try signing in.';
@@ -71,7 +71,7 @@ export function renderSignIn(root) {
     <h1>Welcome back</h1>
     ${googleBlock}
     <form class="form" id="signin" novalidate>
-      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="field"><span>Email or username</span><input type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
       <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
       <p class="err" data-err></p>
       <button class="btn btn--primary btn--block" type="submit">Sign in</button>
@@ -97,7 +97,7 @@ export function renderSignIn(root) {
   });
   form.querySelector('[data-forgot]').addEventListener('click', async () => {
     const email = form.elements.email.value.trim();
-    if (!email) { err.textContent = 'Enter your email above first.'; return; }
+    if (!email.includes('@')) { err.textContent = 'Enter your email above first (not your username).'; return; }
     try {
       await sendPasswordReset(email);
       err.textContent = '';

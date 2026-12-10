@@ -230,8 +230,30 @@ export async function signUp({ email, password, username, displayName, favoriteT
   return !data.session;
 }
 
-export async function signIn(email, password) {
-  const { error } = await db.auth.signInWithPassword({ email, password });
+// Takes an email or a username. A username goes through the username-sign-in edge function
+// (supabase/functions), which finds the email server-side and returns a session.
+export async function signIn(login, password) {
+  if (login.includes('@')) {
+    const { error } = await db.auth.signInWithPassword({ email: login, password });
+    if (error) throw error;
+    return;
+  }
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/username-sign-in`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+      body: JSON.stringify({ username: login, password }),
+    });
+  } catch {
+    throw new Error('Couldn’t reach the sign-in service. Try your email instead.');
+  }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body.access_token) {
+    if (res.status === 404) throw new Error('Username sign-in isn’t available yet. Use your email.');
+    throw new Error(body.error || 'Something went wrong. Please try again.');
+  }
+  const { error } = await db.auth.setSession({ access_token: body.access_token, refresh_token: body.refresh_token });
   if (error) throw error;
 }
 
