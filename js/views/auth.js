@@ -53,6 +53,7 @@ const friendlyAuthError = err => {
   if (/invalid login/i.test(msg)) return 'That email or username and password don’t match.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link.';
   if (/rate limit|security purposes/i.test(msg)) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (/different from the old password/i.test(msg)) return 'That’s your current password. Pick a new one, or just keep using it.';
   if (/already registered/i.test(msg)) return 'That email already has an account. Try signing in.';
   if (/database error saving/i.test(msg)) return 'That username isn’t available. Please try another.';
   return msg || 'Something went wrong. Please try again.';

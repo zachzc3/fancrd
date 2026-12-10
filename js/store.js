@@ -18,6 +18,10 @@ let logs = [];
 let following = [];
 let followingLogs = [];
 let recoveringPassword = false;
+// Supabase's PKCE flow doesn't reliably say a sign-in came from a reset email, so the browser that
+// asked for the reset remembers it (PKCE links only work in that browser anyway)
+const RESET_KEY = 'fancrd-reset-requested';
+const RESET_WINDOW = 24 * 60 * 60 * 1000;
 
 const listeners = new Set();
 const notify = () => listeners.forEach(fn => fn());
@@ -172,6 +176,9 @@ async function refresh() {
 export async function initStore() {
   try {
     const { createClient } = await import(SUPABASE_JS);
+    // Read before the client consumes ?code= from the address
+    const asked = Number(localStorage.getItem(RESET_KEY));
+    const fromResetLink = new URLSearchParams(location.search).has('code') && asked && Date.now() - asked < RESET_WINDOW;
     db = createClient(SUPABASE_URL, SUPABASE_KEY, {
       // pkce returns ?code= rather than #tokens, which would collide with the hash router
       auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
@@ -188,6 +195,10 @@ export async function initStore() {
       setTimeout(() => refresh().catch(console.error).finally(notify), 0);
     });
     session = (await db.auth.getSession()).data.session;
+    if (fromResetLink && session) {
+      recoveringPassword = true;
+      localStorage.removeItem(RESET_KEY);
+    }
     await refresh();
   } catch (err) {
     console.error('Could not reach Supabase', err);
@@ -284,12 +295,14 @@ export async function signOut() {
 export async function sendPasswordReset(email) {
   const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
   if (error) throw error;
+  localStorage.setItem(RESET_KEY, String(Date.now()));
 }
 
 export async function setNewPassword(password) {
   const { error } = await db.auth.updateUser({ password });
   if (error) throw error;
   recoveringPassword = false;
+  localStorage.removeItem(RESET_KEY);
 }
 
 // ---------------------------------------------------------------------------
