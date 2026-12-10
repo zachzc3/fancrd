@@ -470,3 +470,23 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 .picker-item:hover { border-color: var(--red-2); }
 [data-map] { align-self: flex-start; margin-top: 4px; }
 @media (max-width: 560px) { .tile { font-size: 10px; border-radius: 4px; } .tile small { display: none; } }
+
+/* Log a whole season: a team's home and road games as checkboxes */
+.season-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.season-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.season-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.season-col header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.season-col h2 { font-size: 18px; margin: 0; }
+.season-col h2 small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.season-game { display: grid; grid-template-columns: 20px 96px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px;
+  border-radius: 10px; cursor: pointer; }
+.season-game:hover { background: var(--surface); }
+.season-game:has(input:checked) { background: var(--surface-2); }
+.season-game input { width: 18px; height: 18px; accent-color: var(--red); }
+.season-game__date { color: var(--muted); font-size: 13px; }
+.season-game__opp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.season-game__opp small { flex-basis: 100%; color: var(--muted); font-size: 11px; padding-left: 2px; }
+.season-game__res { font-size: 13px; white-space: nowrap; }
+.season-game__res .win { color: var(--green); }
+.season-game__res .loss { color: var(--red-2); }

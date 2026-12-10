@@ -25,7 +25,7 @@ export function renderLog(root) {
   root.innerHTML = `
   <section class="page-head">${editing
     ? '<h1>Edit event</h1><p class="muted">Fix the venue, date, teams or anything else. Your photo stays.</p>'
-    : '<h1>Log an event</h1><p class="muted">Add a game you went to. It lands on your profile as a ticket stub.</p>'}</section>
+    : '<h1>Log an event</h1><p class="muted">Add a game you went to. It lands on your profile as a ticket stub. Went to a lot? <a href="#/log/season">Check off a whole season at once</a></p>'}</section>
   <form class="form card-form" id="log-form" novalidate>
     <div class="seg seg--wide" role="tablist">
       <button type="button" data-kind="game" class="on">A game</button>

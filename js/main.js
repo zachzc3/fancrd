@@ -9,6 +9,7 @@ import { renderVenues, renderVenue } from './views/venues.js';
 import { renderRankings } from './views/rankings.js';
 import { renderSignIn, renderJoin, renderNewPassword } from './views/auth.js';
 import { renderLog } from './views/log.js';
+import { renderSeason } from './views/season.js';
 
 const app = document.getElementById('app');
 
@@ -23,6 +24,7 @@ const ROUTES = [
   [/^\/signin$/, renderSignIn, ''],
   [/^\/join$/, renderJoin, ''],
   [/^\/log$/, renderLog, ''],
+  [/^\/log\/season$/, renderSeason, ''],
 ];
 
 let cleanup = null;

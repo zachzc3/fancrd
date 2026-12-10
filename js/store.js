@@ -361,6 +361,14 @@ export async function addLog(log) {
   return row.id;
 }
 
+// The season checklist saves many games at once: one insert, one delete, one reload
+export async function saveLogBatch({ add = [], remove = [] }) {
+  if (add.length) await db.from('logs').insert(add.map(l => ({ ...logToRow(l), user_id: session.user.id }))).then(check);
+  if (remove.length) await db.from('logs').delete().in('id', remove).then(check);
+  await refresh();
+  notify();
+}
+
 export async function updateLog(id, patch) {
   const existing = logs.find(l => l.id === id);
   const row = logToRow({ ...existing, ...patch });
