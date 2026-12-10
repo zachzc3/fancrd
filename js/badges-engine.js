@@ -7,6 +7,8 @@ import { TEAMS, VENUES, VENUE_BY_ID, SPORT_OF, milesBetween, venueTzOffsetFromET
 const MLB_CENTRAL = ['progressive', 'comerica', 'kauffman', 'target-field', 'rate-field', 'wrigley', 'american-family', 'busch', 'great-american', 'pnc'];
 const COLONIES = ['NH', 'MA', 'RI', 'CT', 'NY', 'NJ', 'PA', 'DE', 'MD', 'VA', 'NC', 'SC', 'GA'];
 const MLB_VENUES = VENUES.filter(v => v.teams.some(t => TEAMS[t].league === 'MLB')).map(v => v.id);
+// Today's NBA arenas; former homes (Oracle Arena, Boston Garden...) count for Old School instead
+const NBA_VENUES = VENUES.filter(v => !v.former && v.teams.some(t => TEAMS[t].league === 'NBA')).map(v => v.id);
 
 // No start time logged → NaN, so time-based badges (Crack of Dawn, Primetime…) never match it.
 const minutes = t => { if (!t) return NaN; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
@@ -27,7 +29,10 @@ function buildContext(logs, profile) {
   const homeGames = (teamId, league) => games.filter(g => g.home === teamId && !g.neutral && (!league || g.league === league));
   const hasHome = teamId => homeGames(teamId).length > 0;
   const football = games.filter(g => SPORT_OF[g.league] === 'football');
-  return { games, visits, profile, homeGames, hasHome, football, venueIds: new Set(visits.map(v => v.venue)) };
+  const nba = games.filter(g => g.league === 'NBA');
+  const scored = nba.filter(g => g.homeScore != null && g.awayScore != null);
+  const nbaMatchup = (a, b) => nba.some(g => [g.home, g.away].includes(a) && [g.home, g.away].includes(b));
+  return { games, visits, profile, homeGames, hasHome, football, nba, scored, nbaMatchup, venueIds: new Set(visits.map(v => v.venue)) };
 }
 
 function homeFieldAdvantage(c, league) {
@@ -95,7 +100,7 @@ const RULES = {
   '9-innings-strong': c => count(c.games.filter(g => g.league === 'MLB').length, 9),
   '27-outs-for-the-win': c => count(c.games.filter(g => g.league === 'MLB').length, 27),
   'mile-high-clubber': c => ({ earned: c.hasHome('nfl-den') }),
-  'luck-of-the-irish': c => ({ earned: c.hasHome('cfb-nd') }),
+  'luck-of-the-irish': c => ({ earned: ['cfb-nd', 'nba-bos'].some(c.hasHome) }),
   'turf-titan': c => ({ earned: c.football.some(g => g.v.surface === 'turf') }),
   'grass-purist': c => ({ earned: c.football.some(g => g.v.surface === 'grass') }),
   'more-bang-for-your-buck': c => ({ earned: c.games.some(g => g.extra) }),
@@ -117,6 +122,20 @@ const RULES = {
   'big-kitty-club': c => all(new Set(c.games.map(g => g.home)), ['nfl-det', 'mlb-det']),
   'green-thumb': c => ({ earned: ['cfb-osu', 'cfb-stan'].some(c.hasHome) }),
   'the-grand-daddy-of-them-all': c => ({ earned: c.venueIds.has('rose-bowl') }),
+  // NBA
+  'nothing-but-net': c => count(c.nba.length, 1),
+  'triple-double': c => count(c.nba.length, 10),
+  'full-court-press': c => all(c.venueIds, NBA_VENUES),
+  'old-school': c => ({ earned: c.nba.some(g => g.v.former) }),
+  'the-mecca': c => ({ earned: c.nba.some(g => g.home === 'nba-nyk' && g.venue === 'madison-square-garden') }),
+  'beat-la': c => ({ earned: c.nbaMatchup('nba-bos', 'nba-lal') }),
+  'hallway-series': c => ({ earned: c.nbaMatchup('nba-lal', 'nba-lac') }),
+  'california-love': c => all(new Set(c.nba.filter(g => !g.neutral).map(g => g.home)), ['nba-gsw', 'nba-sac', 'nba-lal', 'nba-lac']),
+  'lone-star-hoops': c => all(new Set(c.nba.filter(g => !g.neutral).map(g => g.home)), ['nba-dal', 'nba-hou', 'nba-sas']),
+  'we-the-north': c => ({ earned: c.hasHome('nba-tor') }),
+  'buzzer-beater': c => ({ earned: c.scored.some(g => Math.abs(g.homeScore - g.awayScore) === 1) }),
+  'bucket-fest': c => ({ earned: c.scored.some(g => Math.max(g.homeScore, g.awayScore) >= 130) }),
+  'court-and-field': c => ({ earned: c.nba.some(n => c.games.some(g => g.league !== 'NBA' && g.date === n.date)) }),
   // Not yet tracked: need the full SEC venue list and team schedules
   // 'it-just-means-more', 'season-ticket'
 };

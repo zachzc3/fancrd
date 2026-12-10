@@ -336,9 +336,9 @@ export const BADGES = [
   {
     "id": "luck-of-the-irish",
     "name": "Luck of the Irish",
-    "league": "CFB",
-    "description": "Log a Notre Dame Home Game",
-    "notes": "Extend to Celtics games when NBA is added",
+    "league": "CFB/NBA",
+    "description": "Log a Notre Dame or Boston Celtics home game",
+    "notes": "",
     "difficulty": "Hard",
     "region": "Indiana"
   },
@@ -530,5 +530,123 @@ export const BADGES = [
     "notes": "",
     "difficulty": "Medium",
     "region": "California"
+  },
+  // NBA badges: not yet in the spreadsheet, so add them there before regenerating
+  {
+    "id": "nothing-but-net",
+    "name": "Nothing but Net",
+    "league": "NBA",
+    "description": "Attend an NBA game",
+    "notes": "",
+    "difficulty": "Easy",
+    "region": "All"
+  },
+  {
+    "id": "triple-double",
+    "name": "Triple-Double",
+    "league": "NBA",
+    "description": "Attend 10 NBA games",
+    "notes": "",
+    "difficulty": "Medium",
+    "region": "All"
+  },
+  {
+    "id": "full-court-press",
+    "name": "Full Court Press",
+    "league": "NBA",
+    "description": "Visit every current NBA arena",
+    "notes": "",
+    "difficulty": "Extreme",
+    "region": "All"
+  },
+  {
+    "id": "old-school",
+    "name": "Old School",
+    "league": "NBA",
+    "description": "Log a game at a former NBA home arena",
+    "notes": "",
+    "difficulty": "Hard",
+    "region": "All"
+  },
+  {
+    "id": "the-mecca",
+    "name": "The Mecca",
+    "league": "NBA",
+    "description": "Attend a Knicks home game at Madison Square Garden",
+    "notes": "",
+    "difficulty": "Medium",
+    "region": "New York"
+  },
+  {
+    "id": "beat-la",
+    "name": "Beat LA",
+    "league": "NBA",
+    "description": "Attend a Celtics vs. Lakers game",
+    "notes": "",
+    "difficulty": "Hard",
+    "region": "Boston, Los Angeles"
+  },
+  {
+    "id": "hallway-series",
+    "name": "Hallway Series",
+    "league": "NBA",
+    "description": "Attend a Lakers vs. Clippers game",
+    "notes": "",
+    "difficulty": "Medium",
+    "region": "Los Angeles"
+  },
+  {
+    "id": "california-love",
+    "name": "California Love",
+    "league": "NBA",
+    "description": "Attend a Warriors, Kings, Lakers and Clippers home game",
+    "notes": "",
+    "difficulty": "Hard",
+    "region": "California"
+  },
+  {
+    "id": "lone-star-hoops",
+    "name": "Lone Star Hoops",
+    "league": "NBA",
+    "description": "Attend a Mavericks, Rockets and Spurs home game",
+    "notes": "",
+    "difficulty": "Hard",
+    "region": "Texas"
+  },
+  {
+    "id": "we-the-north",
+    "name": "We The North",
+    "league": "NBA",
+    "description": "Attend a Raptors home game",
+    "notes": "",
+    "difficulty": "Medium",
+    "region": "Toronto"
+  },
+  {
+    "id": "buzzer-beater",
+    "name": "Buzzer Beater",
+    "league": "NBA",
+    "description": "Attend an NBA game decided by one point",
+    "notes": "",
+    "difficulty": "Hard",
+    "region": "All"
+  },
+  {
+    "id": "bucket-fest",
+    "name": "Bucket Fest",
+    "league": "NBA",
+    "description": "Attend an NBA game where a team scores 130 or more",
+    "notes": "",
+    "difficulty": "Medium",
+    "region": "All"
+  },
+  {
+    "id": "court-and-field",
+    "name": "Court and Field",
+    "league": "NBA",
+    "description": "Attend an NBA game and another league's game on the same day",
+    "notes": "",
+    "difficulty": "Hard",
+    "region": "All"
   }
 ];
