@@ -13,7 +13,8 @@ export function renderPassport(root) {
   const earnedCount = badges.filter(b => b.earned).length;
   const filters = { status: 'all', league: 'all', difficulty: 'all' };
 
-  const unvisited = VENUES.filter(v => !stats.venueCounts[v.id]);
+  // Suggest a featured venue or a team's home, not an old neutral site
+  const unvisited = VENUES.filter(v => !stats.venueCounts[v.id] && (!v.more || v.teams.length));
   const nextUp = me.home && unvisited.length
     ? unvisited.reduce((a, b) => (milesBetween(me.home, a) <= milesBetween(me.home, b) ? a : b)) : null;
 
@@ -60,8 +61,10 @@ export function renderPassport(root) {
     ${LEAGUES.map(l => {
       const all = VENUES.filter(v => venueLeagues(v).includes(l.id));
       const seen = all.filter(v => stats.venueCounts[v.id]);
+      // The full college list runs to hundreds, so list the featured venues plus any you've been to
+      const shown = all.filter(v => !v.more || stats.venueCounts[v.id]);
       return `<div class="section"><div class="section__head"><h2>${l.name}</h2><span class="muted">${seen.length}/${all.length}</span></div>
-        <div class="venue-checklist">${all.map(v => `<a href="#/venue/${v.id}" class="${stats.venueCounts[v.id] ? 'seen' : ''}">
+        <div class="venue-checklist">${shown.map(v => `<a href="#/venue/${v.id}" class="${stats.venueCounts[v.id] ? 'seen' : ''}">
           <span class="check">${stats.venueCounts[v.id] ? '✓' : ''}</span>${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div></div>`;
     }).join('')}
   </section>`;

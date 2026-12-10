@@ -176,8 +176,9 @@ export async function initStore() {
       // pkce returns ?code= rather than #tokens, which would collide with the hash router
       auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
     });
-    session = (await db.auth.getSession()).data.session;
-    await refresh();
+    // Listen before the first getSession: a reset link's PASSWORD_RECOVERY event fires while the
+    // client starts up, and a listener added after that missed it (the fan was signed in instead
+    // of being asked for a new password)
     db.auth.onAuthStateChange((event, next) => {
       if (event === 'PASSWORD_RECOVERY') recoveringPassword = true;
       const changed = next?.user?.id !== session?.user?.id;
@@ -186,6 +187,8 @@ export async function initStore() {
       // Supabase warns against awaiting its calls inside this callback
       setTimeout(() => refresh().catch(console.error).finally(notify), 0);
     });
+    session = (await db.auth.getSession()).data.session;
+    await refresh();
   } catch (err) {
     console.error('Could not reach Supabase', err);
     session = null;

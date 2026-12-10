@@ -1,6 +1,9 @@
-// Stage 1 venue + team reference data (NFL, MLB, and the CFB venues the badges need).
+// Venue + team reference data: NFL, MLB and the featured CFB venues by hand, the rest of college
+// football generated into venues-cfb.js.
 // Coordinates, capacities and surfaces are approximate; verify against an official data
 // feed (e.g. SportsData.io) before launch.
+
+import { CFB_TEAMS, CFB_VENUES, CFB_TENANTS, CFB_HOSTS } from './venues-cfb.js';
 
 const T = (id, name, short, league, c1, c2) => ({ id, name, short, league, colors: [c1, c2] });
 
@@ -195,10 +198,18 @@ export const VENUES = [
   V('glass-bowl', 'Glass Bowl', 'Toledo', 'OH', 41.6573, -83.6143, 'turf', 26038, ['cfb-tol']),
 ];
 
-export const VENUE_BY_ID = Object.fromEntries(VENUES.map(v => [v.id, v]));
+// Every other FBS team and college stadium, generated from CollegeFootballData (scripts/build_venues.py).
+// Generated venues have no capacity or surface yet; `more` keeps them out of the featured lists.
+for (const [id, name, short, c1, c2] of CFB_TEAMS) TEAMS[id] = T(id, name, short, 'CFB', c1, c2);
+for (const [id, name, city, state, lat, lng, teams] of CFB_VENUES)
+  VENUES.push({ ...V(id, name, city, state, lat, lng, null, null, teams), leagues: ['CFB'], more: true });
 
-// Leagues a venue hosts, derived from its home teams
-export const venueLeagues = v => [...new Set(v.teams.map(t => TEAMS[t].league))];
+export const VENUE_BY_ID = Object.fromEntries(VENUES.map(v => [v.id, v]));
+for (const [id, teams] of Object.entries(CFB_TENANTS)) VENUE_BY_ID[id].teams.push(...teams);
+for (const id of CFB_HOSTS) VENUE_BY_ID[id].leagues = ['CFB'];
+
+// Leagues a venue hosts: its home teams' leagues, plus any it hosts as a neutral site
+export const venueLeagues = v => [...new Set([...v.teams.map(t => TEAMS[t].league), ...(v.leagues || [])])];
 
 export const LEAGUES = [
   { id: 'NFL', name: 'NFL', sport: 'football' },
@@ -208,11 +219,12 @@ export const LEAGUES = [
 export const SPORT_OF = Object.fromEntries(LEAGUES.map(l => [l.id, l.sport]));
 
 // Local start-time zone by state, used for the ET-based badges
-const TZ = { ET: -5, CT: -6, MT: -7, PT: -8 };
+const TZ = { ET: -5, CT: -6, MT: -7, PT: -8, AK: -9, HT: -10 };
 const STATE_TZ = {
-  AZ: 'MT', CO: 'MT', UT: 'MT', NM: 'MT',
-  CA: 'PT', OR: 'PT', WA: 'PT', NV: 'PT',
+  AZ: 'MT', CO: 'MT', UT: 'MT', NM: 'MT', ID: 'MT', MT: 'MT', WY: 'MT',
+  CA: 'PT', OR: 'PT', WA: 'PT', NV: 'PT', AK: 'AK', HI: 'HT',
   IL: 'CT', WI: 'CT', MN: 'CT', MO: 'CT', TX: 'CT', LA: 'CT', AL: 'CT', TN: 'CT', IA: 'CT', NE: 'CT',
+  KS: 'CT', OK: 'CT', AR: 'CT', MS: 'CT', ND: 'CT', SD: 'CT',
 };
 export const venueTzOffsetFromET = v => TZ[STATE_TZ[v.state] || 'ET'] - TZ.ET;
 

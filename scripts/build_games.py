@@ -7,13 +7,13 @@ Reads the data the sims already downloaded:
   MLB  mlb-cross-era-sim/raw/gl1871_2025/*.txt      Retrosheet game logs (free with Retrosheet's notice)
   CFB  cfb-cross-era-sim/history.json                CollegeFootballData, every FBS game since 1869
 
-Only games played at a Fancrd venue (js/data/venues.js) are kept, filed by the calendar year of the
+Only games played at a Fancrd venue (js/data/venues.js and the generated js/data/venues-cfb.js) are kept, filed by the calendar year of the
 game date, so the browser fetches one small file per lookup. Each game is an array:
   [MM-DD, venue id, away, home, away score, home score, local start time or '', flags, away name, home name]
 away/home are Fancrd team ids ('' when the team isn't in js/data/venues.js; the names then say who it was).
 flags: 1 neutral site, 2 overtime / extra innings, 4 doubleheader, 8 a team's opening day (MLB),
        16 game 2 of a doubleheader.
-After a sim refreshes its data, run this again and commit data/games.
+After a sim refreshes its data, run scripts/build_venues.py, then this, and commit data/games.
 """
 import csv, json, math, os, re, sys, glob, datetime as dt
 from zoneinfo import ZoneInfo
@@ -26,6 +26,10 @@ venues_js = open(os.path.join(ROOT, 'js', 'data', 'venues.js'), encoding='utf8')
 VENUES = {m[0]: dict(state=m[1], lat=float(m[2]), lng=float(m[3])) for m in
           re.findall(r"V\('([\w-]+)', (?:'[^']*'|\"[^\"]*\"), '[^']*', '(\w\w)', ([\d.-]+), ([\d.-]+)", venues_js)}
 TEAMS = dict(re.findall(r"T\('([\w-]+)', '([^']*)'", venues_js))
+# Plus the generated college stadiums (run scripts/build_venues.py first)
+cfb_js = open(os.path.join(ROOT, 'js', 'data', 'venues-cfb.js'), encoding='utf8').read()
+for vid, name, city, state, lat, lng, teams in json.loads(re.search(r'CFB_VENUES = (.*);', cfb_js).group(1)):
+    VENUES[vid] = dict(state=state, lat=lat, lng=lng)
 assert len(VENUES) > 80 and len(TEAMS) > 80, 'could not read js/data/venues.js'
 
 STATE_TZ = dict(AZ='America/Phoenix', CA='America/Los_Angeles', OR='America/Los_Angeles', WA='America/Los_Angeles',
@@ -93,36 +97,19 @@ for f in files:
         add('MLB', date, v, a, h, int(r[9]), int(r[10]), '', flags, r[3], r[6])
 
 # ---------- CFB (CollegeFootballData via the CFB sim) ----------
-CFB_NAME = {'Michigan': 'cfb-mich', 'Penn State': 'cfb-psu', 'Ohio State': 'cfb-osu', 'Texas A&M': 'cfb-tamu',
-    'Tennessee': 'cfb-tenn', 'LSU': 'cfb-lsu', 'Alabama': 'cfb-bama', 'Texas': 'cfb-tex', 'Georgia': 'cfb-uga',
-    'Florida': 'cfb-uf', 'Clemson': 'cfb-clem', 'Notre Dame': 'cfb-nd', 'Wisconsin': 'cfb-wis', 'Nebraska': 'cfb-neb',
-    'Iowa': 'cfb-iowa', 'Minnesota': 'cfb-minn', 'Michigan State': 'cfb-msu', 'UCLA': 'cfb-ucla', 'Stanford': 'cfb-stan',
-    'Oregon': 'cfb-ore', 'Auburn': 'cfb-aub', 'South Carolina': 'cfb-sc', 'Florida State': 'cfb-fsu',
-    'East Carolina': 'cfb-ecu', 'Kent State': 'cfb-kent', 'Toledo': 'cfb-tol', 'Miami': 'cfb-mia', 'Pittsburgh': 'cfb-pitt'}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_venues import cfb_maps
 H = json.load(open(os.path.join(SIMS, 'cfb-cross-era-sim', 'history.json'), encoding='utf8'))
 d0 = dt.date.fromisoformat(H['d0'])
-def km(a, b):
-    p = math.pi / 180
-    x = math.sin((b[0] - a[0]) * p / 2) ** 2 + math.cos(a[0] * p) * math.cos(b[0] * p) * math.sin((b[1] - a[1]) * p / 2) ** 2
-    return 12742 * math.asin(math.sqrt(x))
-# A CFBD venue within 300 m of a Fancrd venue is that venue (covers renamed stadiums and NFL parks hosting
-# bowls). Neighbours further away are other stadiums (Shell Energy Stadium beside Daikin Park); the
-# exclusions are demolished stadiums CFBD places on or beside today's site.
-NOT_SAME = {'Georgia Dome', 'BREC Memorial Stadium'}
-vmap = {}
-for i, (name, city, state, lat, lng, country) in enumerate(H['venues']):
-    if lat is None or name in NOT_SAME: continue
-    best = min(VENUES, key=lambda k: km((lat, lng), (VENUES[k]['lat'], VENUES[k]['lng'])))
-    if km((lat, lng), (VENUES[best]['lat'], VENUES[best]['lng'])) < 0.3: vmap[i] = best
+venue_id, team_id, *_ = cfb_maps(H)
 tname = {k: v[0] for k, v in H['teams'].items()}
-assert all(n in tname.values() for n in CFB_NAME), [n for n in CFB_NAME if n not in tname.values()]
 for g in H['games']:
-    v = vmap.get(g[8])
+    v = venue_id.get(g[8])
     if not v: continue
     date = (d0 + dt.timedelta(g[1])).isoformat()
     hn, an = tname.get(g[2], ''), tname.get(g[3], '')
     ot = len(g) > 13 and g[13] is not None and g[13] >= 0
-    add('CFB', date, v, CFB_NAME.get(an), CFB_NAME.get(hn), g[5], g[4], '', (1 if g[6] else 0) | (2 if ot else 0), an, hn)
+    add('CFB', date, v, team_id.get(g[3]), team_id.get(g[2]), g[5], g[4], '', (1 if g[6] else 0) | (2 if ot else 0), an, hn)
 
 # ---------- write ----------
 n = 0

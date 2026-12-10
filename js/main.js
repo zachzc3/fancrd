@@ -108,6 +108,20 @@ window.addEventListener('hashchange', () => document.body.classList.remove('nav-
 onChange(() => { renderAuthNav(); route(); });
 window.addEventListener('hashchange', route);
 
+// An email link that failed (used twice, expired) comes back as ?error=…#error=…, which the
+// router would read as a page name. Clean the address and explain on the sign-in page instead.
+const authError = (() => {
+  const p = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.slice(1));
+  const code = p.get('error_code') || h.get('error_code');
+  if (!code && !p.get('error') && !h.get('error')) return null;
+  history.replaceState(null, '', location.pathname + '#/signin');
+  return code === 'otp_expired'
+    ? 'That email link has expired or was already used. Request a new one below.'
+    : (p.get('error_description') || h.get('error_description') || 'That email link didn’t work. Please try again.');
+})();
+
 await initStore();
 renderAuthNav();
 route();
+if (authError) toast(esc(authError));

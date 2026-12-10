@@ -13,7 +13,7 @@ export function renderRankings(root) {
     ...getFriends(),
   ].sort((a, b) => b.stats.venues - a.stats.venues);
 
-  const topBy = league => VENUES.filter(v => venueLeagues(v).includes(league))
+  const topBy = league => VENUES.filter(v => !v.more && venueLeagues(v).includes(league))
     .map(v => ({ v, r: communityRating(v.id) }))
     .sort((a, b) => b.r.avg - a.r.avg).slice(0, 10);
 

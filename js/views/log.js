@@ -4,6 +4,7 @@ import { evaluateBadges } from '../badges-engine.js';
 import { esc, stars, bindStars, toast } from '../components/ui.js';
 import { RATING_FIELDS } from '../components/stub.js';
 import { findGames, coverage } from '../autofill.js';
+import { openVenuePicker } from '../components/venue-map.js';
 
 export function renderLog(root) {
   if (!isSignedIn()) {
@@ -34,7 +35,8 @@ export function renderLog(root) {
 
     <div class="form-grid">
       <label class="field"><span>League</span><select name="league">${LEAGUES.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}</select></label>
-      <label class="field"><span>Venue</span><select name="venue" required></select></label>
+      <div class="field"><label for="log-venue">Venue</label><select name="venue" id="log-venue" required></select>
+        <button type="button" class="link small" data-map>Find it on the map</button></div>
       <label class="field"><span>Date</span><input type="date" name="date" max="${today}" required></label>
       <label class="field" data-game><span>Start time (local)</span><input type="time" name="time"></label>
     </div>
@@ -182,6 +184,16 @@ export function renderLog(root) {
 
   $('league').addEventListener('change', () => { fillVenues(); fillTeams(); syncLeague(); autofill(); });
   $('venue').addEventListener('change', () => { syncHome(); autofill(); });
+  // The map lists every league's venues; picking one in another league switches the league
+  form.querySelector('[data-map]').addEventListener('click', () => openVenuePicker({
+    onPick: v => {
+      const leagues = venueLeagues(v);
+      if (!leagues.includes($('league').value)) { $('league').value = leagues[0]; fillVenues(); fillTeams(); syncLeague(); }
+      $('venue').value = v.id;
+      syncHome();
+      autofill();
+    },
+  }));
   $('date').addEventListener('change', autofill);
   $('neutral').addEventListener('change', syncHome);
   form.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; syncKind(); autofill(); }));

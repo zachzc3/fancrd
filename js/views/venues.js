@@ -3,43 +3,53 @@ import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venue
 import { communityRating } from '../stats.js';
 import { esc, stars, teamChip } from '../components/ui.js';
 import { ticketStub, bindStubs, RATING_FIELDS } from '../components/stub.js';
+import { venueBrowser, inPlace } from '../components/venue-map.js';
 
 export function renderVenues(root) {
   const visited = new Set(getLogs().map(l => l.venue));
-  const state = { league: 'all', q: '', sort: 'rating', show: 'all' };
+  const state = { league: 'all', q: '', sort: 'rating', show: 'all', place: { state: null, city: null } };
 
   root.innerHTML = `
   <section class="page-head">
     <h1>Venues</h1>
-    <p class="muted">${VENUES.length} Stage 1 venues across the NFL, college football and MLB.</p>
+    <p class="muted">${VENUES.length.toLocaleString()} venues across the NFL, college football and MLB.</p>
   </section>
+  <section class="section venue-browse" data-browser></section>
   <div class="filters">
     <input type="search" placeholder="Filter by name or city" data-k="q" aria-label="Filter venues">
     <select data-k="league" aria-label="League"><option value="all">All leagues</option>${LEAGUES.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}</select>
     <select data-k="show" aria-label="Visited"><option value="all">Visited + not</option><option value="visited">Visited</option><option value="unvisited">Not visited</option></select>
     <select data-k="sort" aria-label="Sort"><option value="rating">Top rated</option><option value="capacity">Biggest</option><option value="name">A–Z</option></select>
   </div>
+  <p class="muted small" data-note>Showing featured venues. Pick a state or search to see all of them.</p>
   <div class="venue-grid" id="venue-grid"></div>`;
 
   const grid = root.querySelector('#venue-grid');
+  const note = root.querySelector('[data-note]');
+  venueBrowser(root.querySelector('[data-browser]'), { onChange: p => { state.place = p; draw(); } });
   const draw = () => {
     const q = state.q.toLowerCase();
+    // Until a state or a search narrows it down, show the featured venues rather than all of them
+    const narrowed = q || state.place.state || state.show === 'visited';
     const list = VENUES
+      .filter(v => narrowed || !v.more)
+      .filter(v => inPlace(v, state.place))
       .filter(v => state.league === 'all' || venueLeagues(v).includes(state.league))
       .filter(v => state.show === 'all' || (state.show === 'visited') === visited.has(v.id))
       .filter(v => !q || `${v.name} ${v.city} ${v.state}`.toLowerCase().includes(q))
       .sort((a, b) => state.sort === 'name' ? a.name.localeCompare(b.name)
-        : state.sort === 'capacity' ? b.capacity - a.capacity
+        : state.sort === 'capacity' ? (b.capacity || 0) - (a.capacity || 0)
         : communityRating(b.id).avg - communityRating(a.id).avg);
     grid.innerHTML = list.map(v => {
       const r = communityRating(v.id);
       return `<a class="venue-card ${visited.has(v.id) ? 'venue-card--visited' : ''}" href="#/venue/${v.id}">
         <div class="venue-card__teams">${v.teams.map(t => teamChip(t)).join('')}${visited.has(v.id) ? '<span class="visited-tag">Visited</span>' : ''}</div>
         <h3>${esc(v.name)}</h3>
-        <div class="muted">${esc(v.city)}, ${esc(v.state)} · ${v.capacity.toLocaleString()}</div>
+        <div class="muted">${esc(v.city)}, ${esc(v.state)}${v.capacity ? ` · ${v.capacity.toLocaleString()}` : ''}</div>
         <div class="venue-card__rating">${stars(r.avg)} <span>${r.avg.toFixed(1)}</span> <small class="muted">(${r.reviews})</small></div>
       </a>`;
     }).join('') || '<p class="muted">No venues match.</p>';
+    note.hidden = !!narrowed;
   };
   root.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => { state[el.dataset.k] = el.value; draw(); }));
   draw();
@@ -58,7 +68,8 @@ export function renderVenue(root, id) {
     <div>
       <div class="eyebrow">${venueLeagues(v).join(' · ')}</div>
       <h1>${esc(v.name)}</h1>
-      <p class="muted">${esc(v.city)}, ${esc(v.state)} · Capacity ${v.capacity.toLocaleString()} · ${v.surface === 'turf' ? 'Artificial turf' : 'Natural grass'}</p>
+      <p class="muted">${[`${esc(v.city)}, ${esc(v.state)}`, v.capacity && `Capacity ${v.capacity.toLocaleString()}`,
+        v.surface && (v.surface === 'turf' ? 'Artificial turf' : 'Natural grass')].filter(Boolean).join(' · ')}</p>
       <div class="fav-teams">${v.teams.map(t => `${teamChip(t)} <span class="team-name">${esc(TEAMS[t].name)}</span>`).join('')}</div>
       <div class="hero__cta">
         <a class="btn btn--primary" href="#/log?venue=${v.id}">Log a game here</a>
