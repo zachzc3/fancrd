@@ -23,6 +23,46 @@ CFB_NAME = {'Michigan': 'cfb-mich', 'Penn State': 'cfb-psu', 'Ohio State': 'cfb-
     'East Carolina': 'cfb-ecu', 'Kent State': 'cfb-kent', 'Toledo': 'cfb-tol', 'Miami': 'cfb-mia', 'Pittsburgh': 'cfb-pitt'}
 # Demolished stadiums CollegeFootballData places on or beside today's site
 NOT_SAME = {'Georgia Dome', 'BREC Memorial Stadium'}
+# CollegeFootballData's coordinates for older names can be kilometres off, so stadiums known to be the
+# same building under another name are matched by name: to a Fancrd venue ...
+SAME_AS = {n: v for v, names in {
+    'superdome': ['Superdome', 'Louisiana Superdome', 'Mercedes-Benz Superdome', 'Caesars Superdome'],
+    'everbank': ['Alltel Stadium', 'Gator Bowl', 'Gator Bowl Stadium', 'Jacksonville Municipal Stadium'],
+    'hard-rock': ['Dolphin Stadium', 'Joe Robbie Stadium', 'Pro Player Stadium', 'Sun Life Stadium'],
+    'mt-bank': ['PSINet Stadium', 'Ravens Stadium', 'Ravens Stadium at Camden Yards'],
+    'northwest': ['FedExField', 'Jack Kent Cooke Stadium'],
+    'metlife': ['Meadowlands Stadium', 'New Meadowlands Stadium'],
+    'huntington-bank-field': ['Cleveland Browns Stadium'],
+    'acrisure': ['Heinz Field'],
+    'nissan': ['Adelphia Coliseum', 'LP Field', 'The Coliseum'],
+    'dkr': ['Darrell K Royal-Texas Memorial Stadium', 'Texas Memorial Stadium'],
+    'oracle': ['AT&T Park', 'Pacific Bell Park', 'SBC Park'],
+    'empower-field': ['Invesco Field at Mile High'],
+    'bank-of-america': ['Ericsson Stadium'],
+    'highmark': ['Ralph Wilson Stadium'],
+    'att-stadium': ['Cowboys Stadium'],
+    'nrg': ['Reliant Stadium'],
+    'lumen': ['CenturyLink Field', 'Qwest Field', 'Seahawks Stadium'],
+    't-mobile': ['Safeco Field'],
+    'dowdy-ficklen': ['Ficklen Memorial Stadium'],
+    'dix': ['Dix Stadium'], 'petco': ['Petco Park'], 'sofi': ['SoFi Stadium'], 'wrigley': ['Wrigley Field'],
+    'globe-life': ['Globe Life Field'],
+}.items() for n in names}
+# Matched by name and city whatever the coordinates (CFBD puts these San Francisco parks in the Pacific)
+SAME_AS_IN = {('Memorial Stadium', 'Lincoln'): 'nebraska-memorial', ('AT&T Park', 'San Francisco'): 'oracle',
+              ('Pacific Bell Park', 'San Francisco'): 'oracle', ('SBC Park', 'San Francisco'): 'oracle',
+              ('Pro Player Stadium', 'Miami'): 'hard-rock'}
+# Coordinates CFBD has wrong
+FIX_SPOT = {('Candlestick Park', 'San Francisco'): (37.7136, -122.3862)}
+# ... or to one entry among the new ones (old names of one stadium)
+SAME_NEW = {n: v for v, names in {
+    'miami-orange-bowl-miami': ['Orange Bowl', 'Orange Bowl Stadium'],
+    'hubert-h-humphrey-metrodome-minneapolis': ['Metrodome'],
+    'astrodome-houston': ['Houston Astrodome', 'Reliant Astrodome'],
+    'jones-at-and-t-stadium-lubbock': ['Jones SBC Stadium', 'Jones Stadium'],
+    'rice-eccles-stadium-salt-lake-city': ['Rice Stadium', 'Robert Rice Stadium'],
+    'the-dome-at-americas-center-saint-louis': ['Edward Jones Dome', 'Trans World Dome'],
+}.items() for n in names}
 
 
 def slug(s):
@@ -46,9 +86,11 @@ def fancrd_venues():
 def cfb_maps(H):
     """CFBD venue index -> Fancrd venue id, CFBD team id -> Fancrd team id, plus the new rows."""
     d0 = dt.date.fromisoformat(H['d0'])
-    used, active = set(), set()
+    used, active, last = set(), set(), {}
     for g in H['games']:
-        if (d0 + dt.timedelta(g[1])).year >= SINCE:
+        y = (d0 + dt.timedelta(g[1])).year
+        last[g[8]] = max(last.get(g[8], 0), y)
+        if y >= SINCE:
             used.add(g[8])
             active.update((g[2], g[3]))
     fancrd = fancrd_venues()
@@ -66,9 +108,19 @@ def cfb_maps(H):
     # Venues: a CFBD venue within 300 m of a Fancrd venue is that venue (renamed stadiums, NFL parks
     # hosting bowls). The rest become new venues, one per name and city (CFBD lists some twice), when
     # any of their entries hosted a game since SINCE.
-    target, rows = {}, {}
+    target, rows, aliases = {}, {}, {}
+    spot = {slug(f'{v[0]} {v[1]}'): (v[3], v[4]) for v in H['venues'] if v[3] is not None}
+    spot.update({k: (f['lat'], f['lng']) for k, f in fancrd.items()})
     for i, (name, city, state, lat, lng, country) in enumerate(H['venues']):
         if lat is None: continue
+        lat, lng = FIX_SPOT.get((name, city), (lat, lng))
+        own = slug(f'{name} {city}')
+        fixed = SAME_AS_IN.get((name, city)) or SAME_AS.get(name) or SAME_NEW.get(name)
+        # Same name and within 15 km, so a Rice Stadium in Houston isn't taken for Salt Lake City's
+        if fixed and ((name, city) in SAME_AS_IN or (fixed in spot and km((lat, lng), spot[fixed]) < 15)):
+            target[i] = fixed
+            if fixed != own: aliases[own] = fixed
+            continue
         if name not in NOT_SAME:
             best = min(fancrd, key=lambda k: km((lat, lng), (fancrd[k]['lat'], fancrd[k]['lng'])))
             if km((lat, lng), (fancrd[best]['lat'], fancrd[best]['lng'])) < 0.3:
@@ -90,7 +142,7 @@ def cfb_maps(H):
         if vid in new_venues: new_venues[vid]['teams'].append(team_id[tid])
         elif team_id[tid] not in CFB_NAME.values(): tenants.setdefault(vid, []).append(team_id[tid])
     hosts = sorted({target[i] for i in used if target.get(i) in fancrd})
-    return venue_id, team_id, new_venues, new_teams, tenants, hosts
+    return venue_id, team_id, new_venues, new_teams, tenants, hosts, aliases
 
 
 def short(name):
@@ -102,7 +154,7 @@ def short(name):
 if __name__ == '__main__':
     sims = sys.argv[1]
     H = json.load(open(os.path.join(sims, 'cfb-cross-era-sim', 'history.json'), encoding='utf8'))
-    venue_id, team_id, new_venues, new_teams, tenants, hosts = cfb_maps(H)
+    venue_id, team_id, new_venues, new_teams, tenants, hosts, aliases = cfb_maps(H)
 
     col = lambda c, d: '#' + c if c and c != 'null' else d
     teams = [[team_id[tid], name, short(name), col(c1, '#333333'), col(c2, '#ffffff')] for tid, name, c1, c2 in new_teams]
@@ -119,6 +171,8 @@ if __name__ == '__main__':
         f.write('export const CFB_TENANTS = ' + json.dumps(tenants, separators=(',', ':')) + ';\n')
         f.write(f'// Venues already in venues.js that hosted a college game since {SINCE} (bowls, neutral sites)\n')
         f.write('export const CFB_HOSTS = ' + json.dumps(hosts, separators=(',', ':')) + ';\n')
+        f.write('// Ids of duplicate entries merged into another venue, so logs that used them still resolve\n')
+        f.write('export const CFB_ALIASES = ' + json.dumps(dict(sorted(aliases.items())), separators=(',', ':')) + ';\n')
 
     from PIL import Image
     logos, n = os.path.join(sims, 'cfb-cross-era-sim', 'logos'), 0

@@ -114,27 +114,54 @@ for g in H['games']:
     add('CFB', date, v, team_id.get(g[3]), team_id.get(g[2]), g[5], g[4], '', (1 if g[6] else 0) | (2 if ot else 0), an, hn)
 
 # ---------- NBA (FiveThirtyEight to June 2023, then Wikipedia game logs, via the NBA sim) ----------
-# games.json has no arena, so a home game is placed in the home team's current arena from the day the
-# team moved in. Team codes are franchises (OKC includes Seattle, BKN New Jersey). Neutral-site games
-# (the 2020 bubble, games abroad) are skipped, as are the Hornets' 2005-07 Katrina seasons in Oklahoma City.
-NBA_ARENA = {
-    'ATL': [('state-farm-arena', '1999-09-01')], 'BOS': [('td-garden', '1995-09-01')],
-    'BKN': [('barclays-center', '2012-09-01')], 'CHA': [('spectrum-center', '2005-09-01')],
-    'CHI': [('united-center', '1994-08-01')], 'CLE': [('rocket-arena', '1994-09-01')],
-    'DAL': [('american-airlines-center', '2001-07-01')], 'DEN': [('ball-arena', '1999-09-01')],
-    'DET': [('little-caesars-arena', '2017-09-01')], 'GSW': [('chase-center', '2019-09-01')],
-    'HOU': [('toyota-center', '2003-09-01')], 'IND': [('gainbridge-fieldhouse', '1999-11-06')],
-    'LAC': [('crypto-com-arena', '1999-10-01', '2024-07-01'), ('intuit-dome', '2024-07-01')],
-    'LAL': [('crypto-com-arena', '1999-10-01')], 'MEM': [('fedexforum', '2004-09-01')],
-    'MIA': [('kaseya-center', '2000-01-02')], 'MIL': [('fiserv-forum', '2018-09-01')],
-    'MIN': [('target-center', '1990-09-01')],
+# games.json has no arena, so a home game is placed in the arena the home team called home on that date. Team codes are franchises (OKC includes Seattle, BKN New Jersey). Neutral-site games
+# (the 2020 bubble, games abroad) are skipped, as are the Hornets' 2005-07 Katrina seasons in Oklahoma City
+# and the Hawks' 1997-99 seasons split between the Georgia Dome and Georgia Tech. A handful of games a
+# team moved to a second city (the Celtics' Hartford games, for one) are placed in its main arena.
+NBA_ARENA = {   # (arena, from, until): each franchise's homes back to the 1976-77 merger season
+    'ATL': [('omni-coliseum', '1972-10-01', '1997-07-01'), ('state-farm-arena', '1999-09-01')],
+    'BOS': [('boston-garden', '1946-09-01', '1995-07-01'), ('td-garden', '1995-09-01')],
+    'BKN': [('nassau-coliseum', '1972-09-01', '1977-07-01'), ('rutgers-athletic-center', '1977-09-01', '1981-09-01'),
+            ('meadowlands-arena', '1981-09-01', '2010-07-01'), ('prudential-center', '2010-07-01', '2012-07-01'),
+            ('barclays-center', '2012-09-01')],
+    'CHA': [('charlotte-coliseum', '1988-09-01', '2002-07-01'), ('charlotte-coliseum', '2004-09-01', '2005-07-01'),
+            ('spectrum-center', '2005-09-01')],
+    'CHI': [('chicago-stadium', '1967-09-01', '1994-07-01'), ('united-center', '1994-08-01')],
+    'CLE': [('richfield-coliseum', '1974-09-01', '1994-07-01'), ('rocket-arena', '1994-09-01')],
+    'DAL': [('reunion-arena', '1980-09-01', '2001-07-01'), ('american-airlines-center', '2001-07-01')],
+    'DEN': [('mcnichols-arena', '1975-09-01', '1999-07-01'), ('ball-arena', '1999-09-01')],
+    'DET': [('cobo-arena', '1961-09-01', '1978-07-01'), ('pontiac-silverdome-pontiac', '1978-09-01', '1988-07-01'),
+            ('palace-of-auburn-hills', '1988-09-01', '2017-07-01'), ('little-caesars-arena', '2017-09-01')],
+    'GSW': [('oracle-arena', '1971-09-01', '1996-07-01'), ('sap-center', '1996-07-01', '1997-07-01'),
+            ('oracle-arena', '1997-07-01', '2019-07-01'), ('chase-center', '2019-09-01')],
+    'HOU': [('the-summit', '1975-09-01', '2003-07-01'), ('toyota-center', '2003-09-01')],
+    'IND': [('market-square-arena', '1974-09-01', '1999-11-06'), ('gainbridge-fieldhouse', '1999-11-06')],
+    'LAC': [('buffalo-memorial-auditorium', '1970-09-01', '1978-07-01'), ('san-diego-sports-arena', '1978-09-01', '1984-07-01'),
+            ('la-sports-arena', '1984-09-01', '1999-10-01'), ('crypto-com-arena', '1999-10-01', '2024-07-01'),
+            ('intuit-dome', '2024-07-01')],
+    'LAL': [('the-forum', '1967-12-31', '1999-10-01'), ('crypto-com-arena', '1999-10-01')],
+    'MEM': [('gm-place', '1995-09-01', '2001-07-01'), ('the-pyramid', '2001-09-01', '2004-07-01'), ('fedexforum', '2004-09-01')],
+    'MIA': [('miami-arena', '1988-09-01', '2000-01-02'), ('kaseya-center', '2000-01-02')],
+    'MIL': [('mecca-arena', '1968-09-01', '1988-07-01'), ('bradley-center', '1988-09-01', '2018-07-01'),
+            ('fiserv-forum', '2018-09-01')],
+    'MIN': [('hubert-h-humphrey-metrodome-minneapolis', '1989-09-01', '1990-07-01'), ('target-center', '1990-09-01')],
     'NOP': [('smoothie-king-center', '2002-09-01', '2005-07-01'), ('smoothie-king-center', '2007-07-01')],
-    'NYK': [('madison-square-garden', '1968-02-14')], 'OKC': [('paycom-center', '2008-09-01')],
-    'ORL': [('kia-center', '2010-09-01')], 'PHI': [('xfinity-mobile-arena', '1996-09-01')],
-    'PHX': [('mortgage-matchup-center', '1992-06-01')], 'POR': [('moda-center', '1995-09-01')],
-    'SAC': [('golden-1-center', '2016-09-01')], 'SAS': [('frost-bank-center', '2002-09-01')],
-    'TOR': [('scotiabank-arena', '1999-02-20')], 'UTA': [('delta-center', '1991-09-01')],
-    'WAS': [('capital-one-arena', '1997-12-02')],
+    'NYK': [('madison-square-garden', '1968-02-14')],
+    'OKC': [('keyarena', '1967-09-01', '1978-07-01'), ('kingdome', '1978-07-01', '1985-07-01'),
+            ('keyarena', '1985-07-01', '1994-07-01'), ('tacoma-dome', '1994-07-01', '1995-07-01'),
+            ('keyarena', '1995-07-01', '2008-07-01'), ('paycom-center', '2008-09-01')],
+    'ORL': [('amway-arena', '1989-09-01', '2010-07-01'), ('kia-center', '2010-09-01')],
+    'PHI': [('the-spectrum', '1967-09-01', '1996-07-01'), ('xfinity-mobile-arena', '1996-09-01')],
+    'PHX': [('arizona-veterans-memorial-coliseum', '1968-09-01', '1992-06-01'), ('mortgage-matchup-center', '1992-06-01')],
+    'POR': [('memorial-coliseum-portland', '1970-09-01', '1995-07-01'), ('moda-center', '1995-09-01')],
+    'SAC': [('kemper-arena', '1974-09-01', '1985-07-01'), ('arco-arena-1985', '1985-09-01', '1988-11-01'),
+            ('sleep-train-arena', '1988-11-01', '2016-07-01'), ('golden-1-center', '2016-09-01')],
+    'SAS': [('hemisfair-arena', '1973-09-01', '1993-07-01'), ('alamodome-san-antonio', '1993-09-01', '2002-07-01'),
+            ('frost-bank-center', '2002-09-01')],
+    'TOR': [('rogers-centre', '1995-09-01', '1999-02-20'), ('scotiabank-arena', '1999-02-20')],
+    'UTA': [('superdome', '1975-09-01', '1979-07-01'), ('salt-palace', '1979-09-01', '1991-07-01'),
+            ('delta-center', '1991-09-01')],
+    'WAS': [('capital-centre', '1973-12-02', '1997-12-02'), ('capital-one-arena', '1997-12-02')],
 }
 nba_names = {t['id']: t['nm'] for t in json.load(open(os.path.join(SIMS, 'nba-cross-era-sim', 'teams.json'), encoding='utf8'))}
 nba_team = lambda c: 'nba-' + c.lower() if c in NBA_ARENA else None

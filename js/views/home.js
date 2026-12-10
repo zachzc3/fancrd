@@ -1,6 +1,6 @@
 import { getLogs, getProfile, getFollowingLogs, isSignedIn } from '../store.js';
 import { SAMPLE_FRIENDS } from '../data/sample.js';
-import { VENUES, TEAMS } from '../data/venues.js';
+import { VENUES, VENUE_BY_ID, TEAMS } from '../data/venues.js';
 import { communityRating } from '../stats.js';
 import { esc, stars, iconSvg, teamChip } from '../components/ui.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
@@ -21,7 +21,7 @@ function followingFeed() {
   if (!items.length) return '<li class="muted">Follow fans to see their games here. Search for someone at the top of the page.</li>';
   return items.map(l => `<li>
     <a class="avatar" href="#/u/${esc(l.fan.username)}" style="--c1:${TEAMS[l.fan.favoriteTeams[0]]?.colors[0] || '#e30a0a'}">${iconSvg(l.fan.icon)}</a>
-    <div><a href="#/u/${esc(l.fan.username)}"><b>${esc(l.fan.displayName)}</b></a> logged <a href="#/venue/${esc(l.venue)}">${esc(VENUES.find(v => v.id === l.venue)?.name)}</a></div>
+    <div><a href="#/u/${esc(l.fan.username)}"><b>${esc(l.fan.displayName)}</b></a> logged <a href="#/venue/${esc(l.venue)}">${esc(VENUE_BY_ID[l.venue]?.name)}</a></div>
   </li>`).join('');
 }
 
@@ -30,7 +30,7 @@ export function renderHome(root) {
   const logs = getLogs().slice(0, 3);
   const popular = VENUES.filter(v => !v.more).sort((a, b) => communityRating(b.id).avg - communityRating(a.id).avg).slice(0, 6);
   const friends = Object.fromEntries(SAMPLE_FRIENDS.map(f => [f.username, f]));
-  const venueName = id => VENUES.find(v => v.id === id)?.name;
+  const venueName = id => VENUE_BY_ID[id]?.name;
 
   root.innerHTML = `
   <section class="hero">

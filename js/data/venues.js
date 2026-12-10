@@ -3,7 +3,7 @@
 // Coordinates, capacities and surfaces are approximate; verify against an official data
 // feed (e.g. SportsData.io) before launch.
 
-import { CFB_TEAMS, CFB_VENUES, CFB_TENANTS, CFB_HOSTS } from './venues-cfb.js';
+import { CFB_TEAMS, CFB_VENUES, CFB_TENANTS, CFB_HOSTS, CFB_ALIASES } from './venues-cfb.js';
 
 const T = (id, name, short, league, c1, c2) => ({ id, name, short, league, colors: [c1, c2] });
 
@@ -231,6 +231,46 @@ export const VENUES = [
   V('scotiabank-arena', 'Scotiabank Arena', 'Toronto', 'ON', 43.6435, -79.3791, null, 19800, ['nba-tor']),
   V('delta-center', 'Delta Center', 'Salt Lake City', 'UT', 40.7683, -111.9011, null, 18306, ['nba-uta']),
   V('capital-one-arena', 'Capital One Arena', 'Washington', 'DC', 38.8981, -77.0209, null, 20356, ['nba-was']),
+  // NBA, former home arenas (closed, renamed or no longer an NBA home); listed in FORMER below
+  V('omni-coliseum', 'Omni Coliseum', 'Atlanta', 'GA', 33.7590, -84.3963, null, 16378, ['nba-atl']),
+  V('boston-garden', 'Boston Garden', 'Boston', 'MA', 42.3660, -71.0618, null, 14890, ['nba-bos']),
+  V('nassau-coliseum', 'Nassau Veterans Memorial Coliseum', 'Uniondale', 'NY', 40.7230, -73.5904, null, 16234, ['nba-bkn']),
+  V('rutgers-athletic-center', 'Rutgers Athletic Center', 'Piscataway', 'NJ', 40.5235, -74.4407, null, 8000, ['nba-bkn']),
+  V('meadowlands-arena', 'Meadowlands Arena', 'East Rutherford', 'NJ', 40.8116, -74.0702, null, 20049, ['nba-bkn']),
+  V('prudential-center', 'Prudential Center', 'Newark', 'NJ', 40.7334, -74.1711, null, 18711, ['nba-bkn']),
+  V('charlotte-coliseum', 'Charlotte Coliseum', 'Charlotte', 'NC', 35.1814, -80.9142, null, 24042, ['nba-cha']),
+  V('chicago-stadium', 'Chicago Stadium', 'Chicago', 'IL', 41.8794, -87.6741, null, 18676, ['nba-chi']),
+  V('richfield-coliseum', 'Richfield Coliseum', 'Richfield', 'OH', 41.2394, -81.6114, null, 20273, ['nba-cle']),
+  V('reunion-arena', 'Reunion Arena', 'Dallas', 'TX', 32.7743, -96.8072, null, 18190, ['nba-dal']),
+  V('mcnichols-arena', 'McNichols Sports Arena', 'Denver', 'CO', 39.7444, -105.0181, null, 17171, ['nba-den']),
+  V('cobo-arena', 'Cobo Arena', 'Detroit', 'MI', 42.3283, -83.0497, null, 12191, ['nba-det']),
+  V('palace-of-auburn-hills', 'The Palace of Auburn Hills', 'Auburn Hills', 'MI', 42.6969, -83.2456, null, 22076, ['nba-det']),
+  V('oracle-arena', 'Oracle Arena', 'Oakland', 'CA', 37.7503, -122.2030, null, 19596, ['nba-gsw']),
+  V('sap-center', 'SAP Center', 'San Jose', 'CA', 37.3327, -121.9010, null, 17562, ['nba-gsw']),
+  V('the-summit', 'The Summit', 'Houston', 'TX', 29.7303, -95.4381, null, 16285, ['nba-hou']),
+  V('market-square-arena', 'Market Square Arena', 'Indianapolis', 'IN', 39.7686, -86.1517, null, 16530, ['nba-ind']),
+  V('buffalo-memorial-auditorium', 'Buffalo Memorial Auditorium', 'Buffalo', 'NY', 42.8775, -78.8775, null, 17500, ['nba-lac']),
+  V('san-diego-sports-arena', 'San Diego Sports Arena', 'San Diego', 'CA', 32.7553, -117.2126, null, 13800, ['nba-lac']),
+  V('la-sports-arena', 'Los Angeles Memorial Sports Arena', 'Los Angeles', 'CA', 34.0138, -118.2860, null, 16161, ['nba-lac']),
+  V('the-forum', 'The Forum', 'Inglewood', 'CA', 33.9583, -118.3419, null, 17505, ['nba-lal']),
+  V('kemper-arena', 'Kemper Arena', 'Kansas City', 'MO', 39.0915, -94.6057, null, 16300, ['nba-sac']),
+  V('arco-arena-1985', 'ARCO Arena (1985)', 'Sacramento', 'CA', 38.6460, -121.5200, null, 10333, ['nba-sac']),
+  V('sleep-train-arena', 'Sleep Train Arena', 'Sacramento', 'CA', 38.6491, -121.5181, null, 17317, ['nba-sac']),
+  V('gm-place', 'General Motors Place', 'Vancouver', 'BC', 49.2778, -123.1089, null, 18910, ['nba-mem']),
+  V('the-pyramid', 'The Pyramid', 'Memphis', 'TN', 35.1556, -90.0517, null, 20142, ['nba-mem']),
+  V('miami-arena', 'Miami Arena', 'Miami', 'FL', 25.7835, -80.1979, null, 15200, ['nba-mia']),
+  V('mecca-arena', 'MECCA Arena', 'Milwaukee', 'WI', 43.0403, -87.9173, null, 11052, ['nba-mil']),
+  V('bradley-center', 'Bradley Center', 'Milwaukee', 'WI', 43.0437, -87.9171, null, 18717, ['nba-mil']),
+  V('keyarena', 'KeyArena', 'Seattle', 'WA', 47.6221, -122.3540, null, 17072, ['nba-okc']),
+  V('kingdome', 'Kingdome', 'Seattle', 'WA', 47.5952, -122.3316, null, 40192, ['nba-okc']),
+  V('tacoma-dome', 'Tacoma Dome', 'Tacoma', 'WA', 47.2368, -122.4269, null, 17100, ['nba-okc']),
+  V('amway-arena', 'Amway Arena', 'Orlando', 'FL', 28.5395, -81.3836, null, 17519, ['nba-orl']),
+  V('the-spectrum', 'The Spectrum', 'Philadelphia', 'PA', 39.9045, -75.1717, null, 18168, ['nba-phi']),
+  V('arizona-veterans-memorial-coliseum', 'Arizona Veterans Memorial Coliseum', 'Phoenix', 'AZ', 33.4384, -112.0838, null, 14870, ['nba-phx']),
+  V('memorial-coliseum-portland', 'Veterans Memorial Coliseum', 'Portland', 'OR', 45.5300, -122.6669, null, 12888, ['nba-por']),
+  V('hemisfair-arena', 'HemisFair Arena', 'San Antonio', 'TX', 29.4183, -98.4812, null, 16057, ['nba-sas']),
+  V('salt-palace', 'Salt Palace', 'Salt Lake City', 'UT', 40.7681, -111.8949, null, 12616, ['nba-uta']),
+  V('capital-centre', 'Capital Centre', 'Landover', 'MD', 38.9023, -76.8441, null, 18756, ['nba-was']),
   // CFB
   V('michigan-stadium', 'Michigan Stadium', 'Ann Arbor', 'MI', 42.2658, -83.7487, 'turf', 107601, ['cfb-mich']),
   V('beaver', 'Beaver Stadium', 'State College', 'PA', 40.8122, -77.8561, 'grass', 106572, ['cfb-psu']),
@@ -269,6 +309,16 @@ for (const [id, name, city, state, lat, lng, teams] of CFB_VENUES)
 export const VENUE_BY_ID = Object.fromEntries(VENUES.map(v => [v.id, v]));
 for (const [id, teams] of Object.entries(CFB_TENANTS)) VENUE_BY_ID[id].teams.push(...teams);
 for (const id of CFB_HOSTS) VENUE_BY_ID[id].leagues = ['CFB'];
+// Football stadiums that were also NBA homes (the New Orleans Jazz at the Superdome, the early Raptors
+// at SkyDome, the Pistons at the Silverdome, the Spurs at the Alamodome, the Timberwolves' first season)
+for (const id of ['superdome', 'rogers-centre', 'pontiac-silverdome-pontiac', 'alamodome-san-antonio', 'hubert-h-humphrey-metrodome-minneapolis'])
+  VENUE_BY_ID[id].leagues = [...(VENUE_BY_ID[id].leagues || []), 'NBA'];
+// Former NBA arenas: findable and loggable, but kept out of featured lists and suggestions
+const FORMER = ['omni-coliseum', 'boston-garden', 'nassau-coliseum', 'rutgers-athletic-center', 'meadowlands-arena', 'prudential-center', 'charlotte-coliseum', 'chicago-stadium', 'richfield-coliseum', 'reunion-arena', 'mcnichols-arena', 'cobo-arena', 'palace-of-auburn-hills', 'oracle-arena', 'sap-center', 'the-summit', 'market-square-arena', 'buffalo-memorial-auditorium', 'san-diego-sports-arena', 'la-sports-arena', 'the-forum', 'kemper-arena', 'arco-arena-1985', 'sleep-train-arena', 'gm-place', 'the-pyramid', 'miami-arena', 'mecca-arena', 'bradley-center', 'keyarena', 'kingdome', 'tacoma-dome', 'amway-arena', 'the-spectrum', 'arizona-veterans-memorial-coliseum', 'memorial-coliseum-portland', 'hemisfair-arena', 'salt-palace', 'capital-centre'];
+for (const id of FORMER) Object.assign(VENUE_BY_ID[id], { more: true, former: true });
+
+// Old ids of merged duplicates point at the venue they became (VENUES itself lists each venue once)
+for (const [id, to] of Object.entries(CFB_ALIASES)) VENUE_BY_ID[id] = VENUE_BY_ID[to];
 
 // Leagues a venue hosts: its home teams' leagues, plus any it hosts as a neutral site
 export const venueLeagues = v => [...new Set([...v.teams.map(t => TEAMS[t].league), ...(v.leagues || [])])];

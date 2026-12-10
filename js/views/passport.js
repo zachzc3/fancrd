@@ -14,7 +14,7 @@ export function renderPassport(root) {
   const filters = { status: 'all', league: 'all', difficulty: 'all' };
 
   // Suggest a featured venue or a team's home, not an old neutral site
-  const unvisited = VENUES.filter(v => !stats.venueCounts[v.id] && (!v.more || v.teams.length));
+  const unvisited = VENUES.filter(v => !stats.venueCounts[v.id] && !v.former && (!v.more || v.teams.length));
   const nextUp = me.home && unvisited.length
     ? unvisited.reduce((a, b) => (milesBetween(me.home, a) <= milesBetween(me.home, b) ? a : b)) : null;
 

@@ -66,7 +66,7 @@ export function renderVenue(root, id) {
   root.innerHTML = `
   <section class="venue-hero">
     <div>
-      <div class="eyebrow">${venueLeagues(v).join(' · ')}</div>
+      <div class="eyebrow">${venueLeagues(v).join(' · ')}${v.former ? ' · Former home' : ''}</div>
       <h1>${esc(v.name)}</h1>
       <p class="muted">${[`${esc(v.city)}, ${esc(v.state)}`, v.capacity && `Capacity ${v.capacity.toLocaleString()}`,
         v.surface && (v.surface === 'turf' ? 'Artificial turf' : 'Natural grass')].filter(Boolean).join(' · ')}</p>

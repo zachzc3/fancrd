@@ -4,6 +4,7 @@
 import { SAMPLE_USER, SAMPLE_LOGS, SAMPLE_FRIENDS } from './data/sample.js';
 import { computeStats } from './stats.js';
 import { evaluateBadges } from './badges-engine.js';
+import { VENUE_BY_ID } from './data/venues.js';
 
 const SUPABASE_URL = 'https://zscqnmvjczyuzlulrnea.supabase.co';
 // Publishable key: designed to be public. Never put a secret key in this repo.
@@ -53,7 +54,8 @@ function rowToLog(row, { showPhoto = false } = {}) {
   return {
     id: row.id,
     league: row.league,
-    venue: row.venue_id,
+    // An id merged into another venue reads as that venue
+    venue: VENUE_BY_ID[row.venue_id]?.id ?? row.venue_id,
     date: row.game_date,
     time: (row.start_time || '').slice(0, 5),
     home: row.home_team,
