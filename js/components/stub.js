@@ -1,6 +1,6 @@
 // Ticket stub for a logged event + its detail editor (notes, photo, category ratings).
 import { TEAMS, VENUE_BY_ID } from '../data/venues.js';
-import { updateLog, removeLog } from '../store.js';
+import { updateLog, removeLog, isSignedIn } from '../store.js';
 import { esc, fmtDate, fmtTime, stars, bindStars, openModal, closeModal, readFileAsDataUrl, teamChip, toast } from './ui.js';
 
 export const RATING_FIELDS = [
@@ -37,17 +37,18 @@ export function ticketStub(log) {
   </button>`;
 }
 
-export function bindStubs(root, getLog, { editable = true } = {}) {
+export function bindStubs(root, getLog, { editable = isSignedIn() } = {}) {
   root.querySelectorAll('[data-log]').forEach(el => {
     el.addEventListener('click', () => openStubDetail(getLog(el.dataset.log), editable));
   });
 }
 
-export function openStubDetail(log, editable = true) {
+export function openStubDetail(log, editable = isSignedIn()) {
   if (!log) return;
   const v = VENUE_BY_ID[log.venue];
   const rating = { ...(log.rating || {}) };
   let photo = log.photo || null;
+  let photoFile = null;
   const title = log.home ? `${TEAMS[log.away]?.name} ${log.neutral ? 'vs' : '@'} ${TEAMS[log.home]?.name}` : 'Stadium visit';
   openModal(`
     <div class="stub-detail">
@@ -73,6 +74,7 @@ export function openStubDetail(log, editable = true) {
       </div>
       ${editable ? `<div class="actions">
         <button class="btn btn--ghost btn--danger" data-remove type="button">Remove</button>
+        <a class="btn btn--ghost" data-edit href="#/log?edit=${encodeURIComponent(log.id)}">Edit details</a>
         <button class="btn btn--primary" data-save type="button">Save</button></div>` : ''}
     </div>`, {
     wide: true,
@@ -82,20 +84,22 @@ export function openStubDetail(log, editable = true) {
       m.querySelector('input[type=file]').addEventListener('change', async e => {
         const f = e.target.files[0];
         if (!f) return;
+        photoFile = f;
         photo = await readFileAsDataUrl(f);
         const drop = m.querySelector('.photo-drop');
         drop.classList.add('has-photo');
         drop.querySelector('span, img')?.remove();
         drop.insertAdjacentHTML('afterbegin', `<img src="${photo}" alt="">`);
       });
-      m.querySelector('[data-save]').addEventListener('click', () => {
-        updateLog(log.id, { rating, photo, notes: m.querySelector('textarea').value });
+      m.querySelector('[data-save]').addEventListener('click', async () => {
+        try { await updateLog(log.id, { rating, photoFile, notes: m.querySelector('textarea').value }); } catch (ex) { toast(esc(ex.message || 'Could not save. Please try again.')); return; }
         closeModal();
         toast('Ticket stub saved');
       });
-      m.querySelector('[data-remove]').addEventListener('click', () => {
+      m.querySelector('[data-edit]').addEventListener('click', () => closeModal());
+      m.querySelector('[data-remove]').addEventListener('click', async () => {
         if (!confirm('Remove this event from your log?')) return;
-        removeLog(log.id);
+        try { await removeLog(log.id); } catch (ex) { toast(esc(ex.message || 'Could not remove. Please try again.')); return; }
         closeModal();
         toast('Event removed');
       });

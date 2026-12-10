@@ -27,17 +27,15 @@ export const iconSvg = (id, cls = '') =>
 
 // Referee for the password checklist: arms up = "it's good", arms crossed = "no good"
 export function refereeSvg(good) {
-  const arms = good
-    ? '<path d="M24 30 16 10M40 30l8-20" stroke-width="4"/>'
-    : '<path d="M16 26 48 38M16 38l32-12" stroke-width="4"/>';
-  return `<svg class="ref ${good ? 'ref--good' : 'ref--bad'}" viewBox="0 0 64 64" aria-hidden="true">
+  const arms = good ? 'M25 28 15 7M39 28 49 7' : 'M12 21 52 41M12 41 52 21';
+  return `<svg class="ref ${good ? 'ref--good' : 'ref--bad'}" viewBox="0 0 64 64" role="img" aria-label="${good ? "It's good" : 'No good'}">
     <circle cx="32" cy="32" r="30" class="ref__ring"/>
-    <circle cx="32" cy="18" r="6" fill="#f2d3b3" stroke="#111" stroke-width="1.5"/>
-    <rect x="23" y="25" width="18" height="20" rx="3" fill="#fff" stroke="#111" stroke-width="1.5"/>
-    <path d="M27 25v20M32 25v20M37 25v20" stroke="#111" stroke-width="2.5"/>
-    <path d="M27 45l-2 12M37 45l2 12" stroke="#111" stroke-width="3" stroke-linecap="round"/>
-    <g stroke="#f2d3b3" stroke-linecap="round" fill="none">${arms}</g>
-    <g stroke="#111" stroke-linecap="round" fill="none" stroke-width="1" opacity=".6">${arms.replace(/stroke-width="4"/, 'stroke-width="1"')}</g>
+    <circle cx="32" cy="15" r="6.5" fill="#fff"/>
+    <path d="M27 44 25.5 58M37 44 38.5 58" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <rect x="23" y="23" width="18" height="22" rx="3" fill="#fff"/>
+    <path d="M27.5 23v22M32 23v22M36.5 23v22" stroke="#111" stroke-width="2.5"/>
+    <path d="${arms}" stroke="#111" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="${arms}" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/>
   </svg>`;
 }
 
@@ -62,11 +60,17 @@ export function bindStars(root, onSet) {
   });
 }
 
-// Team "logo" chip: initials in team colors (official logos need league licensing)
+// Team logo files: img/logos/<team id>.png (96px; see README for sources)
+export const teamLogo = teamId => (TEAMS[teamId] ? `img/logos/${teamId}.png` : '');
+
+// Team chip: the team's logo on a light tile with a team-color stripe; the abbreviation shows
+// instead if the logo can't load
 export function teamChip(teamId, { size = '' } = {}) {
   const t = TEAMS[teamId];
   if (!t) return '';
-  return `<span class="team-chip ${size}" style="--c1:${t.colors[0]};--c2:${t.colors[1]}" title="${esc(t.name)}">${esc(t.short)}</span>`;
+  return `<span class="team-chip has-logo ${size}" style="--c1:${t.colors[0]};--c2:${t.colors[1]}" title="${esc(t.name)}">`
+    + `<img src="${teamLogo(teamId)}" alt="${esc(t.short)}" loading="lazy" onerror="this.parentNode.classList.remove('has-logo');this.remove()">`
+    + `<b>${esc(t.short)}</b></span>`;
 }
 
 let modalEl;

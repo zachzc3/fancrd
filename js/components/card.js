@@ -1,6 +1,6 @@
 // The Fancrd: a flippable baseball-card style profile card.
 import { TEAMS } from '../data/venues.js';
-import { esc, iconSvg, teamChip } from './ui.js';
+import { esc, iconSvg, teamChip, teamLogo } from './ui.js';
 
 export const CARD_FONTS = {
   classic: { label: 'Classic', family: "'Oswald', sans-serif" },
@@ -16,7 +16,9 @@ export function fancrdCard(user, stats, { size = '', flippable = true } = {}) {
   const font = (CARD_FONTS[user.cardFont] || CARD_FONTS.classic).family;
   const front = user.photo
     ? `<img class="fc__photo" src="${user.photo}" alt="">`
-    : `<div class="fc__icon">${iconSvg(user.icon)}</div>`;
+    : user.icon === 'team' && fav[0]
+      ? `<div class="fc__icon fc__icon--logo"><img src="${teamLogo(fav[0].id)}" alt="${esc(fav[0].name)}"></div>`
+      : `<div class="fc__icon">${iconSvg(user.icon === 'team' ? 'baseball' : user.icon)}</div>`;
   const years = Object.entries(stats.byYear || {}).sort((a, b) => b[0] - a[0]).slice(0, 6);
   const back = `
     <div class="fc__back-head">
@@ -43,7 +45,7 @@ export function fancrdCard(user, stats, { size = '', flippable = true } = {}) {
         <div class="fc__frame">
           ${front}
           <img class="fc__logo" src="logo.png" alt="">
-          <div class="fc__team">${fav[0] ? esc(fav[0].short) : 'FAN'}</div>
+          ${fav[0] ? `<div class="fc__team fc__team--logo" title="${esc(fav[0].name)}"><img src="${teamLogo(fav[0].id)}" alt="${esc(fav[0].short)}" onerror="this.replaceWith(this.alt)"></div>` : '<div class="fc__team">FAN</div>'}
           <div class="fc__banner"><span style="font-family:${font}">${esc(user.displayName)}</span></div>
         </div>
       </div>

@@ -1,14 +1,15 @@
-import { getLogs, getProfile, saveProfile, getFriends, getFriend } from '../store.js';
+import { getLogs, getProfile, saveProfile, getFriends, getSampleFan, fetchFan, follow, unfollow, isSignedIn, isUsernameTaken } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { BLOCKED_USERNAME_WORDS } from '../data/sample.js';
 import { computeStats, favoriteVenues } from '../stats.js';
 import { evaluateBadges } from '../badges-engine.js';
-import { esc, stars, iconSvg, ICON_IDS, teamChip, openModal, closeModal, readFileAsDataUrl, toast } from '../components/ui.js';
+import { esc, stars, iconSvg, ICON_IDS, teamChip, teamLogo, openModal, closeModal, toast } from '../components/ui.js';
 import { fancrdCard, bindCards, CARD_FONTS } from '../components/card.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { mountVisitMap } from '../components/map.js';
 
 const USERNAME_COOLDOWN_DAYS = 30;
+const teamColor = p => TEAMS[p.favoriteTeams?.[0]]?.colors[0] || '#e30a0a';
 
 export function badgeTile(b) {
   const prog = b.progress && !b.earned ? `<div class="badge__prog"><i style="width:${(b.progress[0] / b.progress[1]) * 100}%"></i></div><small>${b.progress[0]}/${b.progress[1]}</small>` : '';
@@ -21,6 +22,7 @@ export function badgeTile(b) {
 }
 
 export function renderProfile(root) {
+  const signedIn = isSignedIn();
   const me = getProfile();
   const logs = getLogs();
   const stats = computeStats(logs);
@@ -31,9 +33,11 @@ export function renderProfile(root) {
   const following = getFriends().filter(f => (me.following || []).includes(f.username));
 
   root.innerHTML = `
+  ${signedIn && me.username.startsWith('fan_') ? '<button class="next-up next-up--button" data-edit type="button"><span class="eyebrow">Almost there</span><b>Choose your username →</b></button>' : ''}
+  ${signedIn ? '' : '<a class="next-up" href="#/join"><span class="eyebrow">This is a sample profile</span><b>Create your own Fancrd →</b></a>'}
   <section class="profile-top">
     <div class="profile-card">${fancrdCard(me, stats, { size: 'fc--lg' })}
-      <button class="btn btn--ghost btn--sm" data-edit type="button">Customize my Fancrd</button>
+      ${signedIn ? '<button class="btn btn--ghost btn--sm" data-edit type="button">Customize my Fancrd</button>' : ''}
     </div>
     <div class="profile-summary">
       <div class="eyebrow">@${esc(me.username)} · ${esc(me.home?.city || 'Location off')}</div>
@@ -47,7 +51,7 @@ export function renderProfile(root) {
         <div><b>${following.length}</b><span>Following</span></div>
       </div>
       ${stats.mostVisited ? `<div class="most-visited"><span class="eyebrow">Most visited</span>
-        <a href="#/venue/${stats.mostVisited.venue.id}">${esc(stats.mostVisited.venue.name)}</a> · ${stats.mostVisited.count} visits</div>` : ''}
+        <a href="#/venue/${stats.mostVisited.venue.id}">${esc(stats.mostVisited.venue.name)}</a> · ${stats.mostVisited.count} visit${stats.mostVisited.count > 1 ? 's' : ''}</div>` : ''}
       <a class="btn btn--primary" href="#/passport">Open passport →</a>
     </div>
   </section>
@@ -60,7 +64,7 @@ export function renderProfile(root) {
   <div class="two-col">
     <section class="section">
       <div class="section__head"><h2>Latest events</h2><a href="#/log">+ Log</a></div>
-      <div class="stub-list">${logs.slice(0, 5).map(ticketStub).join('') || '<p class="muted">No events yet.</p>'}</div>
+      <div class="stub-list">${logs.slice(0, 5).map(ticketStub).join('') || '<p class="muted">No events yet. <a href="#/log">Log your first game</a>.</p>'}</div>
     </section>
     <section class="section">
       <div class="section__head"><h2>Top 3 venues</h2></div>
@@ -85,7 +89,7 @@ export function renderProfile(root) {
 
   bindCards(root);
   bindStubs(root, id => getLogs().find(l => l.id === id));
-  root.querySelector('[data-edit]').addEventListener('click', () => openEditProfile(me, earned));
+  root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openEditProfile(me, earned)));
 
   const mapCtl = mountVisitMap(root.querySelector('#visit-map'), logs);
   root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
@@ -104,18 +108,18 @@ export function renderProfile(root) {
 
 // Followers as a card binder: sleeves of 9 per page, or a plain list
 function renderFollowing(el, people, view, page = 0) {
-  if (!people.length) { el.innerHTML = '<p class="muted">Not following anyone yet.</p>'; return; }
+  if (!people.length) { el.innerHTML = '<p class="muted">Not following anyone yet. Search for a fan to get started.</p>'; return; }
   if (view === 'list') {
     el.innerHTML = `<ul class="people-list">${people.map(p => `<li>
-      <a class="avatar" href="#/u/${p.username}" style="--c1:${TEAMS[p.favoriteTeams[0]].colors[0]}">${iconSvg(p.icon)}</a>
-      <a href="#/u/${p.username}"><b>${esc(p.displayName)}</b> <span class="muted">@${esc(p.username)}</span></a>
+      <a class="avatar" href="#/u/${esc(p.username)}" style="--c1:${teamColor(p)}">${iconSvg(p.icon)}</a>
+      <a href="#/u/${esc(p.username)}"><b>${esc(p.displayName)}</b> <span class="muted">@${esc(p.username)}</span></a>
       <span class="muted small">${p.stats.venues} venues</span></li>`).join('')}</ul>`;
     return;
   }
   const pages = Math.ceil(people.length / 9);
   const slice = people.slice(page * 9, page * 9 + 9);
   el.innerHTML = `<div class="binder">
-    <div class="binder__page">${slice.map(p => `<a class="sleeve" href="#/u/${p.username}">${fancrdCard(p, p.stats, { size: 'fc--sm', flippable: false })}</a>`).join('')}
+    <div class="binder__page">${slice.map(p => `<a class="sleeve" href="#/u/${esc(p.username)}">${fancrdCard(p, p.stats, { size: 'fc--sm', flippable: false })}</a>`).join('')}
       ${Array.from({ length: 9 - slice.length }, () => '<div class="sleeve sleeve--empty"></div>').join('')}</div>
     <div class="binder__nav">
       <button class="btn btn--ghost btn--sm" data-pg="-1" ${page === 0 ? 'disabled' : ''} type="button">← Prev</button>
@@ -125,10 +129,10 @@ function renderFollowing(el, people, view, page = 0) {
   el.querySelectorAll('[data-pg]').forEach(b => b.addEventListener('click', () => renderFollowing(el, people, 'binder', page + +b.dataset.pg)));
 }
 
+// Quick feedback only; the database enforces these rules and uniqueness
 export function validateUsername(name, current, lastChanged) {
   if (!/^[a-z0-9_]{3,20}$/.test(name)) return '3–20 characters: lowercase letters, numbers and underscores.';
   if (BLOCKED_USERNAME_WORDS.some(w => name.includes(w))) return 'That username isn’t allowed.';
-  if (name !== current && getFriends().some(f => f.username === name)) return 'That username is taken.';
   if (name !== current && lastChanged) {
     const days = (Date.now() - new Date(lastChanged).getTime()) / 86400000;
     if (days < USERNAME_COOLDOWN_DAYS) return `You can change your username again in ${Math.ceil(USERNAME_COOLDOWN_DAYS - days)} days.`;
@@ -137,7 +141,7 @@ export function validateUsername(name, current, lastChanged) {
 }
 
 function openEditProfile(me, earned) {
-  let photo = me.photo, backPhoto = me.backPhoto, icon = me.icon;
+  let photo = me.photo, photoFile = null, backPhotoFile = null, icon = me.icon;
   const shown = new Set(me.displayedBadges?.length ? me.displayedBadges : earned.slice(0, 10).map(b => b.id));
   const teamOpts = sel => ['', ...Object.keys(TEAMS)].map(id =>
     `<option value="${id}" ${id === sel ? 'selected' : ''}>${id ? `${TEAMS[id].league} · ${esc(TEAMS[id].name)}` : '—'}</option>`).join('');
@@ -153,84 +157,127 @@ function openEditProfile(me, earned) {
         ${Object.entries(CARD_FONTS).map(([k, f]) => `<label class="chip"><input type="radio" name="cardFont" value="${k}" ${k === (me.cardFont || 'classic') ? 'checked' : ''}><span style="font-family:${f.family}">${f.label}</span></label>`).join('')}
       </div></fieldset>
       <fieldset class="field"><legend>Front of card</legend>
-        <div class="icon-pick">${ICON_IDS.map(id => `<button type="button" class="icon-opt ${!photo && id === icon ? 'on' : ''}" data-icon="${id}" aria-label="${id}">${iconSvg(id)}</button>`).join('')}</div>
-        <label class="upload">Or upload a photo <input type="file" accept="image/*" data-photo="front"></label>
-        <small class="muted">Uploaded photos are reviewed by our team before they appear publicly.</small>
+        <div class="icon-pick">${me.favoriteTeams?.[0] ? `<button type="button" class="icon-opt icon-opt--logo ${!photo && icon === 'team' ? 'on' : ''}" data-icon="team" aria-label="Favorite team logo" title="Your first favorite team's logo"><img src="${teamLogo(me.favoriteTeams[0])}" alt=""></button>` : ''}${ICON_IDS.map(id => `<button type="button" class="icon-opt ${!photo && id === icon ? 'on' : ''}" data-icon="${id}" aria-label="${id}">${iconSvg(id)}</button>`).join('')}</div>
+        <label class="upload">Or upload a photo <input type="file" accept="image/jpeg,image/png,image/webp" data-photo="front"></label>
+        <small class="muted">Other fans see your photos after our team reviews them. JPG, PNG or WebP, up to 5 MB.</small>
       </fieldset>
-      <label class="upload">Back of card photo (optional) <input type="file" accept="image/*" data-photo="back"></label>
+      <label class="upload">Back of card photo (optional) <input type="file" accept="image/jpeg,image/png,image/webp" data-photo="back"></label>
       <fieldset class="field"><legend>Favorite teams (up to 3)</legend>
         <div class="form-grid form-grid--3">${[0, 1, 2].map(i => `<select name="fav${i}">${teamOpts(me.favoriteTeams?.[i] || '')}</select>`).join('')}</div>
       </fieldset>
       <fieldset class="field"><legend>Showcase badges (up to 10)</legend>
         <div class="chips">${earned.map(b => `<label class="chip"><input type="checkbox" name="badge" value="${b.id}" ${shown.has(b.id) ? 'checked' : ''}><span>${esc(b.name)}</span></label>`).join('') || '<span class="muted">Earn badges to show them here.</span>'}</div>
       </fieldset>
+      <p class="err" data-err="form"></p>
       <div class="actions"><button class="btn btn--primary" type="submit">Save card</button></div>
     </form>`, {
     wide: true,
     onMount: m => {
       m.querySelectorAll('[data-icon]').forEach(b => b.addEventListener('click', () => {
-        icon = b.dataset.icon; photo = null;
+        icon = b.dataset.icon; photo = null; photoFile = null;
         m.querySelectorAll('[data-icon]').forEach(x => x.classList.toggle('on', x === b));
       }));
-      m.querySelectorAll('[data-photo]').forEach(inp => inp.addEventListener('change', async () => {
+      m.querySelectorAll('[data-photo]').forEach(inp => inp.addEventListener('change', () => {
         const f = inp.files[0];
         if (!f) return;
-        const url = await readFileAsDataUrl(f);
-        if (inp.dataset.photo === 'front') { photo = url; m.querySelectorAll('[data-icon]').forEach(x => x.classList.remove('on')); }
-        else backPhoto = url;
+        if (inp.dataset.photo === 'front') { photoFile = f; m.querySelectorAll('[data-icon]').forEach(x => x.classList.remove('on')); }
+        else backPhotoFile = f;
       }));
       m.querySelectorAll('input[name=badge]').forEach(cb => cb.addEventListener('change', () => {
         if (m.querySelectorAll('input[name=badge]:checked').length > 10) { cb.checked = false; toast('Showcase holds up to 10 badges'); }
       }));
-      m.querySelector('#edit-form').addEventListener('submit', e => {
+      m.querySelector('#edit-form').addEventListener('submit', async e => {
         e.preventDefault();
         const fd = new FormData(e.target);
         const username = fd.get('username').trim().toLowerCase();
+        const setErr = (k, msg) => { m.querySelector(`[data-err=${k}]`).textContent = msg; };
+        setErr('form', '');
         const err = validateUsername(username, me.username, me.usernameChangedAt);
-        m.querySelector('[data-err=username]').textContent = err;
+        setErr('username', err);
         if (err) return;
-        const favoriteTeams = [...new Set([0, 1, 2].map(i => fd.get('fav' + i)).filter(Boolean))];
-        saveProfile({
-          displayName: fd.get('displayName').trim() || me.displayName,
-          username,
-          usernameChangedAt: username !== me.username ? new Date().toISOString() : me.usernameChangedAt,
-          cardFont: fd.get('cardFont'),
-          icon, photo, backPhoto, favoriteTeams,
-          displayedBadges: fd.getAll('badge'),
-        });
-        closeModal();
-        toast('Your Fancrd is updated');
+        const button = e.target.querySelector('[type=submit]');
+        button.disabled = true;
+        try {
+          if (username !== me.username && await isUsernameTaken(username)) {
+            setErr('username', 'That username is taken.');
+            return;
+          }
+          await saveProfile({
+            displayName: fd.get('displayName').trim() || me.displayName,
+            username,
+            cardFont: fd.get('cardFont'),
+            icon, photo, photoFile, backPhotoFile,
+            favoriteTeams: [...new Set([0, 1, 2].map(i => fd.get('fav' + i)).filter(Boolean))],
+            displayedBadges: fd.getAll('badge'),
+          });
+          closeModal();
+          toast('Your Fancrd is updated');
+        } catch (ex) {
+          setErr('form', ex.message || 'Could not save. Please try again.');
+        } finally {
+          button.disabled = false;
+        }
       });
     },
   });
 }
 
-export function renderFriendProfile(root, username) {
-  const f = getFriend(username);
+function drawFan(root, fan, fanLogs, { sample }) {
   const me = getProfile();
-  if (!f) { root.innerHTML = '<section class="empty"><h1>Fan not found</h1><p><a href="#/">Home</a></p></section>'; return; }
-  const following = (me.following || []).includes(username);
+  const isFollowing = !sample && isSignedIn() && (me.following || []).includes(fan.username);
+  const isMe = isSignedIn() && me.username === fan.username;
+  if (isMe) { location.hash = '#/profile'; return; }
   root.innerHTML = `
   <section class="profile-top">
-    <div class="profile-card">${fancrdCard(f, f.stats, { size: 'fc--lg' })}</div>
+    <div class="profile-card">${fancrdCard(fan, fan.stats, { size: 'fc--lg' })}</div>
     <div class="profile-summary">
-      <div class="eyebrow">@${esc(f.username)}</div>
-      <h1>${esc(f.displayName)}</h1>
-      <div class="fav-teams">${f.favoriteTeams.map(id => teamChip(id)).join('')}</div>
+      <div class="eyebrow">@${esc(fan.username)}</div>
+      <h1>${esc(fan.displayName)}</h1>
+      <div class="fav-teams">${fan.favoriteTeams.map(id => teamChip(id)).join('')}</div>
       <div class="statline">
-        <div><b>${f.stats.games}</b><span>Events</span></div>
-        <div><b>${f.stats.venues}</b><span>Venues</span></div>
-        <div><b>${f.stats.teams}</b><span>Teams seen</span></div>
-        <div><b>${f.stats.badges}</b><span>Badges</span></div>
+        <div><b>${fan.stats.games}</b><span>Events</span></div>
+        <div><b>${fan.stats.venues}</b><span>Venues</span></div>
+        <div><b>${fan.stats.teams}</b><span>Teams seen</span></div>
+        <div><b>${fan.stats.badges}</b><span>Badges</span></div>
       </div>
-      <button class="btn ${following ? 'btn--ghost' : 'btn--primary'}" data-follow type="button">${following ? 'Following ✓' : 'Follow'}</button>
-      <p class="muted small">Sample fan. Full logs and passport show here once accounts are live.</p>
+      ${sample
+        ? '<p class="muted small">Sample fan. <a href="#/join">Create your own Fancrd</a> to follow real fans.</p>'
+        : `<button class="btn ${isFollowing ? 'btn--ghost' : 'btn--primary'}" data-follow type="button">${isFollowing ? 'Following ✓' : 'Follow'}</button>`}
+      ${fan.isPrivate ? '<p class="muted small">This fan’s game log is private.</p>' : ''}
     </div>
-  </section>`;
+  </section>
+  ${fanLogs.length ? `<section class="section"><div class="section__head"><h2>Latest events</h2></div>
+    <div class="stub-list">${fanLogs.slice(0, 10).map(ticketStub).join('')}</div></section>` : ''}`;
   bindCards(root);
-  root.querySelector('[data-follow]').addEventListener('click', () => {
-    const list = new Set(me.following || []);
-    following ? list.delete(username) : list.add(username);
-    saveProfile({ following: [...list] });
+  bindStubs(root, id => fanLogs.find(l => l.id === id), { editable: false });
+  root.querySelector('[data-follow]')?.addEventListener('click', async e => {
+    if (!isSignedIn()) { location.hash = '#/join'; return; }
+    e.target.disabled = true;
+    try {
+      await (isFollowing ? unfollow(fan.id) : follow(fan.id));
+    } catch {
+      e.target.disabled = false;
+      toast('That didn’t work. Please try again.');
+    }
   });
+}
+
+export function renderFriendProfile(root, username) {
+  const sample = !isSignedIn() && getSampleFan(username);
+  if (sample) { drawFan(root, sample, [], { sample: true }); return; }
+  root.innerHTML = '<p class="muted pad">Loading…</p>';
+  let cancelled = false;
+  fetchFan(username)
+    .then(result => {
+      if (cancelled) return;
+      if (!result) {
+        root.innerHTML = '<section class="empty"><h1>Fan not found</h1><p><a href="#/">Home</a></p></section>';
+        return;
+      }
+      drawFan(root, result.fan, result.logs, { sample: false });
+    })
+    .catch(() => {
+      if (!cancelled) root.innerHTML = '<section class="empty"><h1>Couldn’t load this fan</h1><p>Please try again.</p></section>';
+    });
+  return () => { cancelled = true; };
 }

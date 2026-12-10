@@ -1,5 +1,5 @@
 // App shell: hash router, header state, global search.
-import { onChange, isSignedIn, setSignedIn, getProfile, getFriends, resetPreview } from './store.js';
+import { initStore, onChange, isSignedIn, signOut, getProfile, getFriends, searchFans, isRecoveringPassword } from './store.js';
 import { VENUES, TEAMS } from './data/venues.js';
 import { esc, closeModal, toast } from './components/ui.js';
 import { renderHome } from './views/home.js';
@@ -7,7 +7,7 @@ import { renderProfile, renderFriendProfile } from './views/profile.js';
 import { renderPassport } from './views/passport.js';
 import { renderVenues, renderVenue } from './views/venues.js';
 import { renderRankings } from './views/rankings.js';
-import { renderSignIn, renderJoin } from './views/auth.js';
+import { renderSignIn, renderJoin, renderNewPassword } from './views/auth.js';
 import { renderLog } from './views/log.js';
 
 const app = document.getElementById('app');
@@ -31,6 +31,11 @@ function route() {
   closeModal();
   cleanup?.();
   cleanup = null;
+  if (isRecoveringPassword()) {
+    app.innerHTML = '';
+    renderNewPassword(app);
+    return;
+  }
   for (const [re, view, nav] of ROUTES) {
     const m = path.match(re);
     if (m) {
@@ -49,14 +54,26 @@ function renderAuthNav() {
   el.innerHTML = isSignedIn()
     ? `<button class="link" type="button" data-signout>Sign out @${esc(getProfile().username)}</button>`
     : '<a href="#/signin">Sign in</a><a href="#/join">Create account</a>';
-  el.querySelector('[data-signout]')?.addEventListener('click', () => { setSignedIn(false); toast('Signed out'); });
+  el.querySelector('[data-signout]')?.addEventListener('click', async () => {
+    try {
+      await signOut();
+      location.hash = '#/';
+      toast('Signed out');
+    } catch {
+      toast('Could not sign out. Please try again.');
+    }
+  });
 }
 
 // Global search across venues, teams and fans
 const searchInput = document.querySelector('.search input');
 const searchResults = document.querySelector('.search__results');
-searchInput.addEventListener('input', () => {
-  const q = searchInput.value.trim().toLowerCase();
+const fanRow = p => `<a href="#/u/${esc(p.username)}"><span class="tag">Fan</span>${esc(p.displayName)} <small>@${esc(p.username)}</small></a>`;
+let searchRun = 0;
+searchInput.addEventListener('input', async () => {
+  const run = ++searchRun;
+  const raw = searchInput.value.trim();
+  const q = raw.toLowerCase();
   if (q.length < 2) { searchResults.hidden = true; return; }
   const venues = VENUES.filter(v => `${v.name} ${v.city} ${v.state}`.toLowerCase().includes(q)).slice(0, 5)
     .map(v => `<a href="#/venue/${v.id}"><span class="tag">Venue</span>${esc(v.name)} <small>${esc(v.city)}, ${esc(v.state)}</small></a>`);
@@ -65,12 +82,17 @@ searchInput.addEventListener('input', () => {
       const v = VENUES.find(x => x.teams.includes(t.id));
       return `<a href="#/venue/${v.id}"><span class="tag">${t.league}</span>${esc(t.name)} <small>${esc(v.name)}</small></a>`;
     });
-  const me = getProfile();
-  const people = [me, ...getFriends()].filter(p => `${p.displayName} ${p.username}`.toLowerCase().includes(q)).slice(0, 5)
-    .map(p => `<a href="${p.username === me.username ? '#/profile' : '#/u/' + p.username}"><span class="tag">Fan</span>${esc(p.displayName)} <small>@${esc(p.username)}</small></a>`);
-  const rows = [...venues, ...teams, ...people];
-  searchResults.innerHTML = rows.length ? rows.join('') : '<div class="muted pad">No matches</div>';
-  searchResults.hidden = false;
+  const draw = fans => {
+    const rows = [...venues, ...teams, ...fans];
+    searchResults.innerHTML = rows.length ? rows.join('') : '<div class="muted pad">No matches</div>';
+    searchResults.hidden = false;
+  };
+  draw([]);
+  // Sample fans for visitors, real fans from the database for everyone
+  const sample = isSignedIn() ? [] : getFriends().filter(p => `${p.displayName} ${p.username}`.toLowerCase().includes(q)).slice(0, 3);
+  let real = [];
+  try { real = await searchFans(raw); } catch { /* venues and teams still show */ }
+  if (run === searchRun) draw([...sample, ...real].map(fanRow));
 });
 searchResults.addEventListener('click', () => { searchResults.hidden = true; searchInput.value = ''; });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) searchResults.hidden = true; });
@@ -83,11 +105,9 @@ toggle.addEventListener('click', () => {
 });
 window.addEventListener('hashchange', () => document.body.classList.remove('nav-open'));
 
-document.getElementById('reset-preview').addEventListener('click', () => {
-  if (confirm('Reset all preview data in this browser?')) { resetPreview(); toast('Preview reset'); }
-});
-
 onChange(() => { renderAuthNav(); route(); });
 window.addEventListener('hashchange', route);
+
+await initStore();
 renderAuthNav();
 route();

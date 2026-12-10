@@ -1,71 +1,378 @@
-// Preview data layer. Everything lives in this browser's localStorage until the real
-// backend (accounts + database) is connected; swap these functions for API calls then.
+// Data layer. Signed-in fans read and write Supabase; signed-out visitors see the read-only
+// sample fan. Views read synchronously from the cache here; every write is async and throws
+// on failure so the view can show the error. Access rules live in supabase/schema.sql.
 import { SAMPLE_USER, SAMPLE_LOGS, SAMPLE_FRIENDS } from './data/sample.js';
+import { computeStats } from './stats.js';
+import { evaluateBadges } from './badges-engine.js';
 
-const KEY = 'fancrd.preview.v1';
+const SUPABASE_URL = 'https://zscqnmvjczyuzlulrnea.supabase.co';
+// Publishable key: designed to be public. Never put a secret key in this repo.
+const SUPABASE_KEY = 'sb_publishable_v7-Aesc4KdqqLYm_UqQQXw_piubhUYh';
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm';
+const PENDING_HOME_KEY = 'fancrd.pendingHome';
 
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
-}
-function save(state) {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage full or blocked */ }
-}
+let db = null;
+let session = null;
+let me = null;
+let logs = [];
+let following = [];
+let followingLogs = [];
+let recoveringPassword = false;
 
-let state = load();
 const listeners = new Set();
-function commit(next) {
-  state = next;
-  save(state);
-  listeners.forEach(fn => fn());
-}
-
+const notify = () => listeners.forEach(fn => fn());
 export const onChange = fn => listeners.add(fn);
 
-export function getProfile() {
-  return { ...SAMPLE_USER, ...(state.profile || {}) };
-}
-export function saveProfile(patch) {
-  commit({ ...state, profile: { ...(state.profile || {}), ...patch } });
+const check = ({ data, error }) => {
+  if (error) throw error;
+  return data;
+};
+const photoUrl = path => (path ? db.storage.from('photos').getPublicUrl(path).data.publicUrl : null);
+
+// Other fans' uploads stay hidden until the site owner approves them
+function rowToFan(row) {
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    favoriteTeams: row.favorite_teams || [],
+    icon: row.icon,
+    cardFont: row.card_font,
+    photo: row.photos_approved ? photoUrl(row.photo_path) : null,
+    backPhoto: row.photos_approved ? photoUrl(row.back_photo_path) : null,
+    displayedBadges: row.displayed_badges || [],
+    isPrivate: row.is_private,
+  };
 }
 
-export function getLogs() {
-  const edits = state.logEdits || {};
-  const removed = new Set(state.removed || []);
-  const all = [...(state.fresh ? [] : SAMPLE_LOGS), ...(state.logs || [])]
-    .filter(l => !removed.has(l.id))
-    .map(l => ({ ...l, ...(edits[l.id] || {}) }));
-  return all.sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+function rowToLog(row, { showPhoto = false } = {}) {
+  return {
+    id: row.id,
+    league: row.league,
+    venue: row.venue_id,
+    date: row.game_date,
+    time: (row.start_time || '').slice(0, 5),
+    home: row.home_team,
+    away: row.away_team,
+    homeScore: row.home_score,
+    awayScore: row.away_score,
+    neutral: row.neutral,
+    extra: row.extra,
+    doubleheader: row.doubleheader,
+    openingDay: row.opening_day,
+    rating: {
+      overall: row.rating_overall, food: row.rating_food, seating: row.rating_seating,
+      amenities: row.rating_amenities, parking: row.rating_parking, transit: row.rating_transit,
+    },
+    notes: row.notes || '',
+    photo: showPhoto ? photoUrl(row.photo_path) : null,
+    with: (row.log_companions || []).map(c => c.profiles?.username).filter(Boolean),
+  };
 }
-export function addLog(log) {
-  const id = 'u' + Date.now().toString(36);
-  commit({ ...state, logs: [...(state.logs || []), { ...log, id }] });
-  return id;
+
+function logToRow(log) {
+  const r = log.rating || {};
+  const row = {
+    league: log.league || null,
+    venue_id: log.venue,
+    game_date: log.date,
+    start_time: log.time || null,
+    home_team: log.home || null,
+    away_team: log.away || null,
+    home_score: log.homeScore ?? null,
+    away_score: log.awayScore ?? null,
+    neutral: !!log.neutral,
+    extra: !!log.extra,
+    doubleheader: !!log.doubleheader,
+    opening_day: !!log.openingDay,
+    rating_overall: r.overall || null,
+    rating_food: r.food || null,
+    rating_seating: r.seating || null,
+    rating_amenities: r.amenities || null,
+    rating_parking: r.parking || null,
+    rating_transit: r.transit || null,
+    notes: log.notes || null,
+  };
+  return row;
 }
-export function updateLog(id, patch) {
-  const edits = state.logEdits || {};
-  commit({ ...state, logEdits: { ...edits, [id]: { ...(edits[id] || {}), ...patch } } });
+
+const byNewest = (a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || ''));
+const LOG_SELECT = '*, log_companions(profiles(username))';
+
+function fanWithStats(fan, fanLogs) {
+  const stats = computeStats(fanLogs);
+  const badges = evaluateBadges(fanLogs, { ...fan, following: [] }).filter(b => b.earned).length;
+  return { ...fan, stats: { ...stats, badges } };
 }
-export function removeLog(id) {
-  commit({
-    ...state,
-    logs: (state.logs || []).filter(l => l.id !== id),
-    removed: [...(state.removed || []), id],
+
+async function loadAccount() {
+  const uid = session.user.id;
+  const [profile, priv, ownLogs, follows] = await Promise.all([
+    db.from('profiles').select('*').eq('id', uid).single().then(check),
+    db.from('private_profiles').select('*').eq('user_id', uid).single().then(check),
+    db.from('logs').select(LOG_SELECT).eq('user_id', uid).then(check),
+    db.from('follows').select('profiles!follows_followee_id_fkey(*)').eq('follower_id', uid).then(check),
+  ]);
+
+  const followees = follows.map(f => f.profiles).filter(Boolean);
+  const followeeLogs = followees.length
+    ? await db.from('logs').select('*').in('user_id', followees.map(f => f.id)).then(check)
+    : [];
+
+  following = followees.map(row => fanWithStats(
+    rowToFan(row),
+    followeeLogs.filter(l => l.user_id === row.id).map(l => rowToLog(l)),
+  ));
+  const nameOf = Object.fromEntries(following.map(f => [f.id, f]));
+  followingLogs = followeeLogs
+    .map(l => ({ ...rowToLog(l), fan: nameOf[l.user_id] }))
+    .sort(byNewest)
+    .slice(0, 8);
+
+  logs = ownLogs.map(l => rowToLog(l, { showPhoto: true })).sort(byNewest);
+  me = {
+    ...rowToFan(profile),
+    // A fan always sees their own uploads, approved or not
+    photo: photoUrl(profile.photo_path),
+    backPhoto: photoUrl(profile.back_photo_path),
+    joined: profile.created_at.slice(0, 10),
+    usernameChangedAt: profile.username_changed_at,
+    home: priv.home_lat != null ? { city: priv.home_city, lat: priv.home_lat, lng: priv.home_lng } : null,
+    weeklyEmail: priv.weekly_email,
+    following: following.map(f => f.username),
+  };
+}
+
+// Location chosen on the sign-up form, saved once the emailed link confirms the account
+async function applyPendingHome() {
+  let home = null;
+  try { home = JSON.parse(localStorage.getItem(PENDING_HOME_KEY)); } catch { /* ignore */ }
+  if (!home) return;
+  await db.from('private_profiles')
+    .update({ home_city: home.city, home_lat: home.lat, home_lng: home.lng })
+    .eq('user_id', session.user.id).then(check);
+  try { localStorage.removeItem(PENDING_HOME_KEY); } catch { /* ignore */ }
+}
+
+function clearAccount() {
+  me = null;
+  logs = [];
+  following = [];
+  followingLogs = [];
+}
+
+async function refresh() {
+  if (!session) { clearAccount(); return; }
+  await applyPendingHome();
+  await loadAccount();
+}
+
+// Loads the client and any existing session. If Supabase can't load, the site still
+// renders in signed-out mode rather than failing entirely.
+export async function initStore() {
+  try {
+    const { createClient } = await import(SUPABASE_JS);
+    db = createClient(SUPABASE_URL, SUPABASE_KEY, {
+      // pkce returns ?code= rather than #tokens, which would collide with the hash router
+      auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
+    });
+    session = (await db.auth.getSession()).data.session;
+    await refresh();
+    db.auth.onAuthStateChange((event, next) => {
+      if (event === 'PASSWORD_RECOVERY') recoveringPassword = true;
+      const changed = next?.user?.id !== session?.user?.id;
+      session = next;
+      if (!changed && event !== 'PASSWORD_RECOVERY') return;
+      // Supabase warns against awaiting its calls inside this callback
+      setTimeout(() => refresh().catch(console.error).finally(notify), 0);
+    });
+  } catch (err) {
+    console.error('Could not reach Supabase', err);
+    session = null;
+    clearAccount();
+  }
+}
+
+export const accountsAvailable = () => !!db;
+export const isSignedIn = () => !!(session && me);
+export const isRecoveringPassword = () => recoveringPassword;
+
+export const getProfile = () => me || SAMPLE_USER;
+export const getLogs = () => (isSignedIn() ? logs : [...SAMPLE_LOGS].sort(byNewest));
+export const getFriends = () => (isSignedIn() ? following : SAMPLE_FRIENDS);
+export const getFollowingLogs = () => followingLogs;
+
+// ---------------------------------------------------------------------------
+// Accounts
+// ---------------------------------------------------------------------------
+
+export async function isUsernameTaken(username) {
+  const rows = await db.from('profiles').select('id').eq('username', username).limit(1).then(check);
+  return rows.length > 0;
+}
+
+// Returns true when the fan must confirm by email before they have a session
+export async function signUp({ email, password, username, displayName, favoriteTeam, weeklyEmail, home }) {
+  if (home) {
+    try { localStorage.setItem(PENDING_HOME_KEY, JSON.stringify(home)); } catch { /* location can be set later */ }
+  }
+  const { data } = await db.auth.signUp({
+    email,
+    password,
+    options: {
+      emailRedirectTo: location.origin + location.pathname,
+      data: { username, display_name: displayName, favorite_team: favoriteTeam || null, weekly_email: weeklyEmail },
+    },
+  }).then(result => { if (result.error) throw result.error; return result; });
+  return !data.session;
+}
+
+export async function signIn(email, password) {
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+}
+
+// Whether Google sign-in is switched on in Supabase, so the button only shows when it works
+export async function googleEnabled() {
+  if (!db) return false;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+    return !!(await res.json()).external?.google;
+  } catch {
+    return false;
+  }
+}
+
+export async function signInWithGoogle() {
+  const { error } = await db.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.origin + location.pathname },
   });
+  if (error) throw error;
 }
 
-export const getFriends = () => SAMPLE_FRIENDS;
-export const getFriend = username => SAMPLE_FRIENDS.find(f => f.username === username);
-
-// New account: drop the sample fan's history and start with this profile
-export function createAccount(profile) {
-  commit({ fresh: true, signedIn: true, profile: { ...profile, displayedBadges: [], photo: null, backPhoto: null } });
+export async function signOut() {
+  const { error } = await db.auth.signOut();
+  if (error) throw error;
 }
 
-export function isSignedIn() { return !!state.signedIn; }
-export function setSignedIn(v) { commit({ ...state, signedIn: v }); }
+export async function sendPasswordReset(email) {
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) throw error;
+}
 
-export function resetPreview() {
-  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
-  state = {};
-  listeners.forEach(fn => fn());
+export async function setNewPassword(password) {
+  const { error } = await db.auth.updateUser({ password });
+  if (error) throw error;
+  recoveringPassword = false;
+}
+
+// ---------------------------------------------------------------------------
+// Profile
+// ---------------------------------------------------------------------------
+
+async function uploadPhoto(file, prefix) {
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+  if (!ext) throw new Error('Photos must be JPG, PNG or WebP.');
+  if (file.size > 5 * 1024 * 1024) throw new Error('Photos must be 5 MB or smaller.');
+  const path = `${session.user.id}/${prefix}-${Date.now()}.${ext}`;
+  const { error } = await db.storage.from('photos').upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return path;
+}
+
+export async function saveProfile(patch) {
+  const row = {};
+  if ('username' in patch && patch.username !== me.username) row.username = patch.username;
+  if ('displayName' in patch) row.display_name = patch.displayName;
+  if ('favoriteTeams' in patch) row.favorite_teams = patch.favoriteTeams;
+  if ('icon' in patch) row.icon = patch.icon;
+  if ('cardFont' in patch) row.card_font = patch.cardFont;
+  if ('displayedBadges' in patch) row.displayed_badges = patch.displayedBadges;
+  if (patch.photoFile) row.photo_path = await uploadPhoto(patch.photoFile, 'front');
+  else if (patch.photo === null && me.photo) row.photo_path = null;
+  if (patch.backPhotoFile) row.back_photo_path = await uploadPhoto(patch.backPhotoFile, 'back');
+  if (Object.keys(row).length) {
+    await db.from('profiles').update(row).eq('id', session.user.id).then(check);
+  }
+  await refresh();
+  notify();
+}
+
+// ---------------------------------------------------------------------------
+// Logs
+// ---------------------------------------------------------------------------
+
+async function setCompanions(logId, usernames) {
+  await db.from('log_companions').delete().eq('log_id', logId).then(check);
+  const ids = following.filter(f => usernames.includes(f.username)).map(f => f.id);
+  if (ids.length) {
+    await db.from('log_companions').insert(ids.map(user_id => ({ log_id: logId, user_id }))).then(check);
+  }
+}
+
+export async function addLog(log) {
+  const row = await db.from('logs')
+    .insert({ ...logToRow(log), user_id: session.user.id })
+    .select('id').single().then(check);
+  if (log.with?.length) await setCompanions(row.id, log.with);
+  await refresh();
+  notify();
+  return row.id;
+}
+
+export async function updateLog(id, patch) {
+  const existing = logs.find(l => l.id === id);
+  const row = logToRow({ ...existing, ...patch });
+  if (patch.photoFile) row.photo_path = await uploadPhoto(patch.photoFile, `log-${id}`);
+  await db.from('logs').update(row).eq('id', id).then(check);
+  if ('with' in patch) await setCompanions(id, patch.with || []);
+  await refresh();
+  notify();
+}
+
+export async function removeLog(id) {
+  await db.from('logs').delete().eq('id', id).then(check);
+  await refresh();
+  notify();
+}
+
+// ---------------------------------------------------------------------------
+// Other fans
+// ---------------------------------------------------------------------------
+
+export const getSampleFan = username => SAMPLE_FRIENDS.find(f => f.username === username);
+
+export async function fetchFan(username) {
+  if (!db) return null;
+  const rows = await db.from('profiles').select('*').eq('username', username).limit(1).then(check);
+  if (!rows.length) return null;
+  const fanLogs = (await db.from('logs').select(LOG_SELECT).eq('user_id', rows[0].id).then(check))
+    .map(l => rowToLog(l))
+    .sort(byNewest);
+  return { fan: fanWithStats(rowToFan(rows[0]), fanLogs), logs: fanLogs };
+}
+
+export async function follow(fanId) {
+  await db.from('follows').insert({ follower_id: session.user.id, followee_id: fanId }).then(check);
+  await refresh();
+  notify();
+}
+
+export async function unfollow(fanId) {
+  await db.from('follows').delete().eq('follower_id', session.user.id).eq('followee_id', fanId).then(check);
+  await refresh();
+  notify();
+}
+
+export async function searchFans(query) {
+  if (!db) return [];
+  // Strip the characters PostgREST filters treat specially
+  const q = query.replace(/[%_,()*\\]/g, ' ').trim();
+  if (q.length < 2) return [];
+  const rows = await db.from('profiles')
+    .select('username, display_name')
+    .or(`username.ilike.%${q}%,display_name.ilike.%${q}%`)
+    .limit(5).then(check);
+  return rows.map(r => ({ username: r.username, displayName: r.display_name }));
 }

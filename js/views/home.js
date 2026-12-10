@@ -1,4 +1,5 @@
-import { getLogs, getProfile, getFriends, isSignedIn } from '../store.js';
+import { getLogs, getProfile, getFollowingLogs, isSignedIn } from '../store.js';
+import { SAMPLE_FRIENDS } from '../data/sample.js';
 import { VENUES, TEAMS } from '../data/venues.js';
 import { communityRating } from '../stats.js';
 import { esc, stars, iconSvg, teamChip } from '../components/ui.js';
@@ -14,11 +15,21 @@ const ACTIVITY = [
   ['lena', 'rated', 'rose-bowl', 'Parking 2★ — get there early.'],
 ];
 
+// Signed-in feed: the latest games from fans you follow
+function followingFeed() {
+  const items = getFollowingLogs();
+  if (!items.length) return '<li class="muted">Follow fans to see their games here. Search for someone at the top of the page.</li>';
+  return items.map(l => `<li>
+    <a class="avatar" href="#/u/${esc(l.fan.username)}" style="--c1:${TEAMS[l.fan.favoriteTeams[0]]?.colors[0] || '#e30a0a'}">${iconSvg(l.fan.icon)}</a>
+    <div><a href="#/u/${esc(l.fan.username)}"><b>${esc(l.fan.displayName)}</b></a> logged <a href="#/venue/${esc(l.venue)}">${esc(VENUES.find(v => v.id === l.venue)?.name)}</a></div>
+  </li>`).join('');
+}
+
 export function renderHome(root) {
   const me = getProfile();
   const logs = getLogs().slice(0, 3);
   const popular = [...VENUES].sort((a, b) => communityRating(b.id).avg - communityRating(a.id).avg).slice(0, 6);
-  const friends = Object.fromEntries(getFriends().map(f => [f.username, f]));
+  const friends = Object.fromEntries(SAMPLE_FRIENDS.map(f => [f.username, f]));
   const venueName = id => VENUES.find(v => v.id === id)?.name;
 
   root.innerHTML = `
@@ -65,7 +76,7 @@ export function renderHome(root) {
     <section class="section">
       <div class="section__head"><h2>Friends' activity</h2></div>
       <ul class="feed">
-        ${ACTIVITY.map(([u, verb, venue, text]) => {
+        ${isSignedIn() ? followingFeed() : ACTIVITY.map(([u, verb, venue, text]) => {
           const f = friends[u];
           const team = TEAMS[f.favoriteTeams[0]];
           return `<li>
@@ -77,7 +88,7 @@ export function renderHome(root) {
     </section>
     <section class="section">
       <div class="section__head"><h2>${esc(me.displayName)}'s latest</h2><a href="#/profile">Profile →</a></div>
-      <div class="stub-list">${logs.map(ticketStub).join('')}</div>
+      <div class="stub-list">${logs.map(ticketStub).join('') || '<p class="muted">No games yet. <a href="#/log">Log your first one</a>.</p>'}</div>
     </section>
   </div>`;
 

@@ -8,7 +8,8 @@ const MLB_CENTRAL = ['progressive', 'comerica', 'kauffman', 'target-field', 'rat
 const COLONIES = ['NH', 'MA', 'RI', 'CT', 'NY', 'NJ', 'PA', 'DE', 'MD', 'VA', 'NC', 'SC', 'GA'];
 const MLB_VENUES = VENUES.filter(v => v.teams.some(t => TEAMS[t].league === 'MLB')).map(v => v.id);
 
-const minutes = t => { const [h, m] = (t || '00:00').split(':').map(Number); return h * 60 + m; };
+// No start time logged → NaN, so time-based badges (Crack of Dawn, Primetime…) never match it.
+const minutes = t => { if (!t) return NaN; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 const dayOfWeek = d => new Date(d + 'T12:00:00').getDay(); // 0 = Sunday
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 

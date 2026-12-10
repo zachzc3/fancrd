@@ -1,18 +1,30 @@
-import { getLogs, getProfile, addLog, getFriends } from '../store.js';
+import { getLogs, getProfile, addLog, updateLog, getFriends, isSignedIn } from '../store.js';
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
 import { esc, stars, bindStars, toast } from '../components/ui.js';
 import { RATING_FIELDS } from '../components/stub.js';
+import { findGames, coverage } from '../autofill.js';
 
 export function renderLog(root) {
+  if (!isSignedIn()) {
+    root.innerHTML = `<section class="empty"><h1>Log your games</h1>
+      <p class="muted">Create a free account to save every game you've been to.</p>
+      <p><a class="btn btn--primary" href="#/join">Create your Fancrd</a></p>
+      <p class="muted small">Already have one? <a href="#/signin">Sign in</a></p></section>`;
+    return;
+  }
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
   const preVenue = VENUE_BY_ID[params.get('venue')];
   const me = getProfile();
-  const rating = {};
+  // #/log?edit=<id>: the same form, filled with a logged event, saving over it
+  const editing = params.get('edit') ? getLogs().find(l => l.id === params.get('edit')) : null;
+  const rating = { ...(editing?.rating || {}) };
   const today = new Date().toISOString().slice(0, 10);
 
   root.innerHTML = `
-  <section class="page-head"><h1>Log an event</h1><p class="muted">Add a game you went to. It lands on your profile as a ticket stub.</p></section>
+  <section class="page-head">${editing
+    ? '<h1>Edit event</h1><p class="muted">Fix the venue, date, teams or anything else. Your photo stays.</p>'
+    : '<h1>Log an event</h1><p class="muted">Add a game you went to. It lands on your profile as a ticket stub.</p>'}</section>
   <form class="form card-form" id="log-form" novalidate>
     <div class="seg seg--wide" role="tablist">
       <button type="button" data-kind="game" class="on">A game</button>
@@ -25,6 +37,9 @@ export function renderLog(root) {
       <label class="field"><span>Venue</span><select name="venue" required></select></label>
       <label class="field"><span>Date</span><input type="date" name="date" max="${today}" required></label>
       <label class="field" data-game><span>Start time (local)</span><input type="time" name="time"></label>
+    </div>
+    <div class="autofill" data-game data-autofill aria-live="polite">
+      <p class="muted small">Pick the venue and date and we'll fill in the game for you.</p>
     </div>
 
     <div data-game>
@@ -49,19 +64,20 @@ export function renderLog(root) {
 
     <fieldset class="field"><legend>Rate it</legend>
       <div class="ratings ratings--inline">
-        <div class="rating-row rating-row--main"><span>Overall</span>${stars(0, { name: 'overall', editable: true })}</div>
-        ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(0, { name: k, editable: true })}</div>`).join('')}
+        <div class="rating-row rating-row--main"><span>Overall</span>${stars(rating.overall || 0, { name: 'overall', editable: true })}</div>
+        ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(rating[k] || 0, { name: k, editable: true })}</div>`).join('')}
       </div>
     </fieldset>
 
     <label class="field"><span>Notes</span><textarea name="notes" rows="3" placeholder="Best moment, where you sat, what you ate…"></textarea></label>
     <p class="err" data-form-err></p>
-    <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">Fancrd it</button></div>
+    <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">${editing ? 'Save changes' : 'Fancrd it'}</button></div>
+    <p class="muted small credits">Game details from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> (CC BY 4.0), <a href="https://collegefootballdata.com">CollegeFootballData.com</a> and Retrosheet. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
   </form>`;
 
   const form = root.querySelector('#log-form');
   const $ = n => form.elements[n];
-  let kind = params.get('visit') ? 'visit' : 'game';
+  let kind = editing ? (editing.home ? 'game' : 'visit') : params.get('visit') ? 'visit' : 'game';
 
   const fillVenues = () => {
     const league = $('league').value;
@@ -93,20 +109,85 @@ export function renderLog(root) {
     form.querySelector('[data-extra-label]').textContent = mlb ? 'Extra innings' : 'Overtime';
   };
 
-  if (preVenue) $('league').value = venueLeagues(preVenue)[0];
+  if (editing) $('league').value = editing.league || venueLeagues(VENUE_BY_ID[editing.venue])[0];
+  else if (preVenue) $('league').value = venueLeagues(preVenue)[0];
   fillVenues();
-  if (preVenue) $('venue').value = preVenue.id;
+  if (editing) $('venue').value = editing.venue;
+  else if (preVenue) $('venue').value = preVenue.id;
   fillTeams();
+  if (editing) {
+    $('date').value = editing.date;
+    $('notes').value = editing.notes || '';
+    form.querySelectorAll('[name=with]').forEach(c => { c.checked = (editing.with || []).includes(c.value); });
+    if (editing.home) {
+      $('time').value = editing.time || '';
+      for (const k of ['neutral', 'extra', 'doubleheader', 'openingDay']) $(k).checked = !!editing[k];
+      $('away').value = editing.away;
+      $('home').value = editing.home;
+      $('awayScore').value = editing.awayScore ?? '';
+      $('homeScore').value = editing.homeScore ?? '';
+    }
+  }
   syncKind();
   syncLeague();
 
-  $('league').addEventListener('change', () => { fillVenues(); fillTeams(); syncLeague(); });
-  $('venue').addEventListener('change', syncHome);
+  // Autofill: look up the game at this venue on this date and fill teams, score, time and flags
+  const box = form.querySelector('[data-autofill]');
+  const teamLabel = (id, name) => (id ? TEAMS[id].short : name || '?');
+  const say = html => { box.innerHTML = `<p class="small">${html}</p>`; };
+  let filled = false;   // the game fields hold an autofilled game, not the fan's own typing
+  const clearFilled = () => {
+    if (!filled) return;
+    filled = false;
+    $('away').value = ''; syncHome();
+    for (const k of ['awayScore', 'homeScore', 'time']) $(k).value = '';
+    for (const k of ['neutral', 'extra', 'doubleheader', 'openingDay']) $(k).checked = false;
+  };
+  const apply = g => {
+    filled = true;
+    $('away').value = g.away || '';
+    if (g.home) $('home').value = g.home;
+    $('awayScore').value = g.awayScore ?? '';
+    $('homeScore').value = g.homeScore ?? '';
+    $('time').value = g.time || '';
+    for (const k of ['neutral', 'extra', 'doubleheader', 'openingDay']) $(k).checked = g[k];
+    const missing = [[g.away, g.awayName], [g.home, g.homeName]].filter(([id]) => !id).map(([, n]) => n);
+    const line = `${esc(teamLabel(g.away, g.awayName))} ${g.awayScore}, ${esc(teamLabel(g.home, g.homeName))} ${g.homeScore}${g.extra ? ($('league').value === 'MLB' ? ' (extra innings)' : ' (OT)') : ''}`;
+    return `<b>✓ Filled in:</b> ${line}. Check it, then rate it.` + (missing.length
+      ? ` <span class="muted">${missing.map(esc).join(' and ')} ${missing.length > 1 ? "aren't" : "isn't"} on Fancrd's team list yet, so pick ${missing.length > 1 ? 'those teams' : 'that team'} yourself.</span>` : '');
+  };
+  // Once the fan edits a filled field it's theirs: a later miss won't wipe it
+  for (const k of ['away', 'home', 'awayScore', 'homeScore', 'time']) $(k).addEventListener('input', () => { filled = false; });
+  let lookup = 0;
+  const autofill = async () => {
+    const league = $('league').value, date = $('date').value, venue = $('venue').value;
+    if (!date || !venue || kind !== 'game') return;
+    const n = ++lookup;
+    const [games, cov] = await Promise.all([findGames(league, date, venue), coverage()]);
+    if (n !== lookup) return;   // a newer lookup started while this one loaded
+    const year = +date.slice(0, 4), [from, to] = cov[league] || [];
+    if (games.length !== 1) clearFilled();
+    if (!games.length) {
+      say(from && (year < from || year > to)
+        ? `<span class="muted">We don't have ${year} ${esc(league)} schedules yet. Fill in the game below.</span>`
+        : `<span class="muted">No ${esc(league)} game found at this venue on that date. Check the date, or fill it in below.</span>`);
+      return;
+    }
+    if (games.length === 1) { say(apply(games[0])); return; }
+    // Doubleheader (or two games the same day): let the fan pick
+    box.innerHTML = `<p class="small">Two games were played here that day. Which one?</p>
+      <div class="chips">${games.map((g, i) => `<button type="button" class="btn btn--ghost btn--sm" data-pick="${i}">Game ${i + 1}: ${esc(teamLabel(g.away, g.awayName))} ${g.awayScore}, ${esc(teamLabel(g.home, g.homeName))} ${g.homeScore}</button>`).join('')}</div>`;
+    box.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => say(apply(games[+b.dataset.pick]))));
+  };
+
+  $('league').addEventListener('change', () => { fillVenues(); fillTeams(); syncLeague(); autofill(); });
+  $('venue').addEventListener('change', () => { syncHome(); autofill(); });
+  $('date').addEventListener('change', autofill);
   $('neutral').addEventListener('change', syncHome);
-  form.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; syncKind(); }));
+  form.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; syncKind(); autofill(); }));
   bindStars(form, (k, n) => { rating[k] = n; });
 
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
     e.preventDefault();
     const err = form.querySelector('[data-form-err]');
     const date = $('date').value;
@@ -123,13 +204,19 @@ export function renderLog(root) {
         neutral: $('neutral').checked, extra: $('extra').checked,
         doubleheader: $('doubleheader').checked, openingDay: $('openingDay').checked,
       });
+    } else {
+      // A stadium visit has no game: clear any game details an edited event had
+      Object.assign(log, { time: '', home: null, away: null, homeScore: null, awayScore: null,
+        neutral: false, extra: false, doubleheader: false, openingDay: false });
     }
     const before = new Set(evaluateBadges(getLogs(), me).filter(b => b.earned).map(b => b.id));
-    addLog(log);
+    const button = form.querySelector('[type=submit]');
+    button.disabled = true;
+    try { await (editing ? updateLog(editing.id, log) : addLog(log)); } catch (ex) { err.textContent = ex.message || 'Could not save. Please try again.'; button.disabled = false; return; }
     const unlocked = evaluateBadges(getLogs(), getProfile()).filter(b => b.earned && !before.has(b.id));
     location.hash = '#/profile';
     toast(unlocked.length
       ? `<b>Badge${unlocked.length > 1 ? 's' : ''} unlocked!</b> ${unlocked.map(b => esc(b.name)).join(', ')}`
-      : 'Logged! Your ticket stub is on your profile.');
+      : editing ? 'Saved. Your ticket stub is updated.' : 'Logged! Your ticket stub is on your profile.');
   });
 }
