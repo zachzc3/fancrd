@@ -256,11 +256,12 @@ create table if not exists public.venue_ratings (
   log_id uuid unique references public.logs (id) on delete cascade,
   rated_on date not null default current_date check (rated_on <= current_date + 1),
   overall smallint not null check (overall between 1 and 5),
-  food smallint check (food between 1 and 5),
-  seating smallint check (seating between 1 and 5),
-  amenities smallint check (amenities between 1 and 5),
-  parking smallint check (parking between 1 and 5),
-  transit smallint check (transit between 1 and 5),
+  food smallint check (food between 0 and 5),   -- 0 = N/A
+  seating smallint check (seating between 0 and 5),   -- 0 = N/A
+  amenities smallint check (amenities between 0 and 5),   -- 0 = N/A
+  parking smallint check (parking between 0 and 5),   -- 0 = N/A
+  transit smallint check (transit between 0 and 5),   -- 0 = N/A
+  note text check (char_length(note) <= 1000),
   created_at timestamptz not null default now()
 );
 create index if not exists venue_ratings_venue_idx on public.venue_ratings (venue_id);

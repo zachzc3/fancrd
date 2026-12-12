@@ -2,7 +2,7 @@ import { getLogs, getVenueRatings, getProfile, addLog, updateLog, getFriends, is
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
 import { esc, stars, bindStars, toast, fmtDate } from '../components/ui.js';
-import { RATING_FIELDS } from '../components/stub.js';
+import { venueRatingFields, bindVenueRating, missingOverall, MISSING_OVERALL } from '../components/stub.js';
 import { findGames, coverage } from '../autofill.js';
 import { openVenuePicker } from '../components/venue-map.js';
 
@@ -72,10 +72,7 @@ export function renderLog(root) {
 
     <fieldset class="field review-box"><legend>Rate the venue <small class="muted">optional</small></legend>
       <p class="muted small" data-last-rating></p>
-      <div class="ratings ratings--inline">
-        <div class="rating-row rating-row--main"><span>Overall</span>${stars(rating.overall || 0, { name: 'overall', editable: true })}</div>
-        ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(rating[k] || 0, { name: k, editable: true })}</div>`).join('')}
-      </div>
+      <div class="ratings ratings--inline">${venueRatingFields(rating)}</div>
     </fieldset>
     <p class="err" data-form-err></p>
     <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">${editing ? 'Save changes' : 'Fancrd it'}</button></div>
@@ -212,6 +209,7 @@ export function renderLog(root) {
   $('neutral').addEventListener('change', syncHome);
   form.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; syncKind(); autofill(); }));
   bindStars(form, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
+  bindVenueRating(form, rating);
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -219,7 +217,7 @@ export function renderLog(root) {
     const date = $('date').value;
     if (!date) { err.textContent = 'Add the date you went.'; return; }
     if (date > today) { err.textContent = 'That date is in the future. Log it after the game!'; return; }
-    if (!rating.overall && RATING_FIELDS.some(([k]) => rating[k])) { err.textContent = 'Give the venue an overall star rating too, or clear the others.'; return; }
+    if (missingOverall(rating)) { err.textContent = MISSING_OVERALL; return; }
     const log = { league: $('league').value, venue: $('venue').value, date, with: [...form.querySelectorAll('[name=with]:checked')].map(c => c.value),
       rating, gameRating: kind === 'game' ? gameRating : 0, notes: $('notes').value.trim() };
     if (kind === 'game') {

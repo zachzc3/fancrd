@@ -2,7 +2,7 @@ import { getLogs, getVenueRatings, addVenueRating, removeVenueRating, isSignedIn
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { communityRating } from '../stats.js';
 import { esc, stars, teamChip, fmtDate, openModal, closeModal, bindStars, toast } from '../components/ui.js';
-import { ticketStub, bindStubs, RATING_FIELDS } from '../components/stub.js';
+import { ticketStub, bindStubs, RATING_FIELDS, venueRatingFields, bindVenueRating, missingOverall, MISSING_OVERALL } from '../components/stub.js';
 import { venueBrowser, inPlace } from '../components/venue-map.js';
 
 export function renderVenues(root) {
@@ -103,7 +103,8 @@ function myRatings(v, visits) {
     ? '<button type="button" class="btn btn--ghost btn--sm" data-rate>Rate this venue</button>'
     : '<a class="btn btn--ghost btn--sm" href="#/signin">Sign in to rate it</a>'}</div>`;
   if (!list.length) return `<section class="section">${head}<p class="muted">You haven’t rated ${esc(v.name)} yet. Rate it once, or again after each visit to see how your opinion changes.</p></section>`;
-  const avg = k => { const xs = list.map(r => r[k]).filter(Boolean); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0; };
+  // N/A (-1) and unrated categories don't count toward an average
+  const avg = k => { const xs = list.map(r => r[k]).filter(x => x > 0); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0; };
   const game = id => {
     const l = visits.find(x => x.id === id);
     return l ? (l.home ? `${esc(TEAMS[l.away]?.short || '')} ${l.neutral ? 'vs' : '@'} ${esc(TEAMS[l.home]?.short || '')}` : 'Stadium visit') : '';
@@ -113,7 +114,8 @@ function myRatings(v, visits) {
     const trend = !prev || prev.overall === r.overall ? ''
       : r.overall > prev.overall ? '<span class="trend-up" title="Higher than your rating before">▲</span>' : '<span class="trend-down" title="Lower than your rating before">▼</span>';
     return `<li><span class="muted">${fmtDate(r.date)}</span>${stars(r.overall)}<span>${trend} ${r.logId ? `After ${game(r.logId)}` : '<span class="muted">Rated on its own</span>'}</span>
-      ${!r.logId && isSignedIn() ? `<button type="button" class="link small" data-unrate="${r.id}">Delete</button>` : '<span></span>'}</li>`;
+      ${!r.logId && isSignedIn() ? `<button type="button" class="link small" data-unrate="${r.id}">Delete</button>` : '<span></span>'}
+      ${r.note ? `<p class="rating-note-text">${esc(r.note)}</p>` : ''}</li>`;
   }).reverse().join('');
   return `<section class="section">${head}
     <div class="my-ratings">
@@ -127,20 +129,18 @@ function myRatings(v, visits) {
 function rateVenue(v) {
   const today = new Date().toISOString().slice(0, 10);
   const rating = {};
-  openModal(`<h2>Rate ${esc(v.name)}</h2>
+  openModal(`<div class="form"><h2>Rate ${esc(v.name)}</h2>
     <p class="muted small">Your ratings stay in order, so you can see how your opinion changes over time.</p>
     <label class="field"><span>Date</span><input type="date" name="date" value="${today}" max="${today}"></label>
-    <div class="ratings">
-      <div class="rating-row rating-row--main"><span>Overall</span>${stars(0, { name: 'overall', editable: true })}</div>
-      ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(0, { name: k, editable: true })}</div>`).join('')}
-    </div>
+    <div class="ratings">${venueRatingFields(rating)}</div>
     <p class="err" data-err></p>
-    <div class="actions"><button type="button" class="btn btn--primary" data-save>Save rating</button></div>`, {
+    <div class="actions"><button type="button" class="btn btn--primary" data-save>Save rating</button></div></div>`, {
     onMount: m => {
       bindStars(m, (k, n) => { rating[k] = n; });
+      bindVenueRating(m, rating);
       m.querySelector('[data-save]').addEventListener('click', async e => {
         const date = m.querySelector('[name=date]').value || today;
-        if (!rating.overall) { m.querySelector('[data-err]').textContent = 'Give it an overall star rating.'; return; }
+        if (!rating.overall) { m.querySelector('[data-err]').textContent = missingOverall(rating) ? MISSING_OVERALL : 'Give it an overall star rating.'; return; }
         if (date > today) { m.querySelector('[data-err]').textContent = 'That date is in the future.'; return; }
         e.target.disabled = true;
         try { await addVenueRating({ venue: v.id, date, ...rating }); } catch (ex) { m.querySelector('[data-err]').textContent = ex.message || 'Could not save. Please try again.'; e.target.disabled = false; return; }

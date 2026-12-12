@@ -80,11 +80,12 @@ function rowToLog(row, { showPhoto = false } = {}) {
 }
 
 const RATING_KEYS = ['overall', 'food', 'seating', 'amenities', 'parking', 'transit'];
-const ratingOf = row => Object.fromEntries(RATING_KEYS.map(k => [k, row?.[k] || 0]));
+// A category marked N/A is 0 in the database and -1 here (0 here means not rated)
+const ratingOf = row => ({ ...Object.fromEntries(RATING_KEYS.map(k => [k, row?.[k] === 0 ? -1 : row?.[k] || 0])), note: row?.note || '' });
 function rowToVenueRating(row) {
   return { id: row.id, venue: VENUE_BY_ID[row.venue_id]?.id ?? row.venue_id, logId: row.log_id, date: row.rated_on, ...ratingOf(row) };
 }
-const venueRatingRow = r => Object.fromEntries(RATING_KEYS.map(k => [k, r[k] || null]));
+const venueRatingRow = r => ({ ...Object.fromEntries(RATING_KEYS.map(k => [k, r[k] === -1 ? 0 : r[k] || null])), note: r.note?.trim() || null });
 
 function logToRow(log) {
   const row = {

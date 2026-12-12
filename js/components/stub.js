@@ -9,6 +9,42 @@ export const RATING_FIELDS = [
   ['parking', 'Parking'], ['transit', 'Public transit'],
 ];
 
+// Venue rating fields: overall, each category (stars or N/A, -1, for things you didn't use, like
+// public transit) and an optional note. Used by the log form, the stub detail and the venue page.
+export function venueRatingFields(rating, { editable = true } = {}) {
+  const row = ([k, label]) => `<div class="rating-row ${rating[k] === -1 ? 'na' : ''}" data-row="${k}"><span>${label}</span>
+    <span class="rating-row__val">${editable
+    ? `${stars(rating[k] > 0 ? rating[k] : 0, { name: k, editable })}<button type="button" class="na-btn" data-na="${k}" aria-pressed="${rating[k] === -1}" title="Doesn't apply">N/A</button>`
+    : rating[k] === -1 ? '<span class="muted small">N/A</span>' : stars(rating[k])}</span></div>`;
+  return `<div class="rating-row rating-row--main"><span>Overall</span>${stars(rating.overall || 0, { name: 'overall', editable })}</div>
+    ${RATING_FIELDS.map(row).join('')}
+    ${editable ? `<textarea class="rating-note" rows="2" maxlength="1000" aria-label="Note about the venue" placeholder="Add a note about the venue (optional)">${esc(rating.note || '')}</textarea>`
+    : rating.note ? `<p class="rating-note-text">${esc(rating.note)}</p>` : ''}`;
+}
+
+// Wires the N/A buttons and note; stars are wired by the caller's bindStars
+export function bindVenueRating(root, rating) {
+  root.querySelectorAll('[data-na]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.na, row = b.closest('[data-row]');
+    rating[k] = rating[k] === -1 ? 0 : -1;
+    row.classList.toggle('na', rating[k] === -1);
+    b.setAttribute('aria-pressed', rating[k] === -1);
+    row.querySelectorAll('.star').forEach(x => x.classList.remove('on'));
+  }));
+  // Picking stars for a category undoes its N/A
+  root.querySelectorAll('[data-row] .stars--edit').forEach(g => g.addEventListener('click', e => {
+    if (!e.target.closest('[data-star]')) return;
+    const row = g.closest('[data-row]');
+    row.classList.remove('na');
+    row.querySelector('[data-na]').setAttribute('aria-pressed', 'false');
+  }));
+  root.querySelector('.rating-note')?.addEventListener('input', e => { rating.note = e.target.value; });
+}
+
+// Stars on a category or a note need an overall rating to save
+export const missingOverall = r => !r.overall && (RATING_FIELDS.some(([k]) => r[k] > 0) || !!r.note?.trim());
+export const MISSING_OVERALL = 'Give the venue an overall star rating too, or clear the others.';
+
 function matchup(log) {
   if (!log.home) return '<span class="stub__visit">Stadium visit</span>';
   const h = TEAMS[log.home], a = TEAMS[log.away];
@@ -73,8 +109,7 @@ export function openStubDetail(log, editable = isSignedIn()) {
         </div>
         <div class="ratings">
           <h3>The venue, this visit</h3>
-          <div class="rating-row rating-row--main"><span>Overall</span>${stars(rating.overall, { name: 'overall', editable })}</div>
-          ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(rating[k], { name: k, editable })}</div>`).join('')}
+          ${venueRatingFields(rating, { editable })}
           <a class="small" href="#/venue/${esc(log.venue)}" data-venue-link>All your ratings of ${esc(v?.name)}</a>
           ${(log.with || []).length ? `<div class="with">With ${log.with.map(u => `<a href="#/u/${esc(u)}">@${esc(u)}</a>`).join(', ')}</div>` : ''}
         </div>
@@ -89,6 +124,7 @@ export function openStubDetail(log, editable = isSignedIn()) {
       m.querySelector('[data-venue-link]').addEventListener('click', () => closeModal());
       if (!editable) return;
       bindStars(m, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
+      bindVenueRating(m, rating);
       m.querySelector('input[type=file]').addEventListener('change', async e => {
         const f = e.target.files[0];
         if (!f) return;
@@ -100,8 +136,8 @@ export function openStubDetail(log, editable = isSignedIn()) {
         drop.insertAdjacentHTML('afterbegin', `<img src="${photo}" alt="">`);
       });
       m.querySelector('[data-save]').addEventListener('click', async () => {
-        if (!rating.overall && RATING_FIELDS.some(([k]) => rating[k])) { toast('Give the venue an overall star rating too, or clear the others.'); return; }
-        try { await updateLog(log.id, { rating, gameRating, photoFile, notes: m.querySelector('textarea').value }); } catch (ex) { toast(esc(ex.message || 'Could not save. Please try again.')); return; }
+        if (missingOverall(rating)) { toast(MISSING_OVERALL); return; }
+        try { await updateLog(log.id, { rating, gameRating, photoFile, notes: m.querySelector('textarea[aria-label=Review]')?.value ?? log.notes }); } catch (ex) { toast(esc(ex.message || 'Could not save. Please try again.')); return; }
         closeModal();
         toast('Ticket stub saved');
       });
