@@ -54,6 +54,8 @@ SAME_AS_IN = {('Memorial Stadium', 'Lincoln'): 'nebraska-memorial', ('AT&T Park'
               ('Pro Player Stadium', 'Miami'): 'hard-rock'}
 # Coordinates CFBD has wrong
 FIX_SPOT = {('Candlestick Park', 'San Francisco'): (37.7136, -122.3862)}
+# Other spellings of a city, so one stadium isn't listed twice (the old id stays as an alias)
+CITY_FIX = {'Foxboro': 'Foxborough'}
 # ... or to one entry among the new ones (old names of one stadium)
 SAME_NEW = {n: v for v, names in {
     'miami-orange-bowl-miami': ['Orange Bowl', 'Orange Bowl Stadium'],
@@ -77,8 +79,10 @@ def km(a, b):
 
 def fancrd_venues():
     src = open(os.path.join(ROOT, 'js', 'data', 'venues.js'), encoding='utf8').read()
+    # Basketball arenas (no playing surface listed) are left out: a college stadium a few hundred
+    # metres from one (the Coliseum beside the LA Sports Arena) is not that arena
     v = {m[0]: dict(state=m[1], lat=float(m[2]), lng=float(m[3])) for m in
-         re.findall(r"V\('([\w-]+)', (?:'[^']*'|\"[^\"]*\"), '[^']*', '(\w\w)', ([\d.-]+), ([\d.-]+)", src)}
+         re.findall(r"V\('([\w-]+)', (?:'[^']*'|\"[^\"]*\"), '[^']*', '(\w\w)', ([\d.-]+), ([\d.-]+), (?!null)", src)}
     assert len(v) > 80, 'could not read js/data/venues.js'
     return v
 
@@ -114,6 +118,9 @@ def cfb_maps(H):
     for i, (name, city, state, lat, lng, country) in enumerate(H['venues']):
         if lat is None: continue
         lat, lng = FIX_SPOT.get((name, city), (lat, lng))
+        if city in CITY_FIX:
+            aliases[slug(f'{name} {city}')] = slug(f'{name} {CITY_FIX[city]}')
+            city = CITY_FIX[city]
         own = slug(f'{name} {city}')
         fixed = SAME_AS_IN.get((name, city)) or SAME_AS.get(name) or SAME_NEW.get(name)
         # Same name and within 15 km, so a Rice Stadium in Houston isn't taken for Salt Lake City's
