@@ -1,19 +1,37 @@
-// Find a venue by place: click a state on the tile map, then a city, then the venue.
+// Find a venue by place: click a state on the map, then a city, then the venue.
 import { VENUES, venueLeagues } from '../data/venues.js';
 import { esc, openModal, closeModal } from './ui.js';
+import { US_STATES } from '../data/us-map.js';
 
-// One square per state, roughly where it sits on a map: [state, row, column]
-const TILES = [
-  ['AK', 0, 0], ['ME', 0, 11],
-  ['WI', 1, 6], ['VT', 1, 10], ['NH', 1, 11],
-  ['WA', 2, 1], ['ID', 2, 2], ['MT', 2, 3], ['ND', 2, 4], ['MN', 2, 5], ['IL', 2, 6], ['MI', 2, 7], ['NY', 2, 9], ['MA', 2, 10],
-  ['OR', 3, 1], ['NV', 3, 2], ['WY', 3, 3], ['SD', 3, 4], ['IA', 3, 5], ['IN', 3, 6], ['OH', 3, 7], ['PA', 3, 8], ['NJ', 3, 9], ['CT', 3, 10], ['RI', 3, 11],
-  ['CA', 4, 1], ['UT', 4, 2], ['CO', 4, 3], ['NE', 4, 4], ['MO', 4, 5], ['KY', 4, 6], ['WV', 4, 7], ['VA', 4, 8], ['MD', 4, 9], ['DE', 4, 10],
-  ['AZ', 5, 2], ['NM', 5, 3], ['KS', 5, 4], ['AR', 5, 5], ['TN', 5, 6], ['NC', 5, 7], ['SC', 5, 8], ['DC', 5, 9],
-  ['OK', 6, 4], ['LA', 6, 5], ['MS', 6, 6], ['AL', 6, 7], ['GA', 6, 8],
-  ['HI', 7, 0], ['TX', 7, 4], ['FL', 7, 9],
-];
-const US = new Set(TILES.map(t => t[0]));
+// d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), the projection the state outlines use
+const rad = Math.PI / 180;
+function conic(rotate, center, [p0, p1], k, [tx, ty]) {
+  const s0 = Math.sin(p0 * rad), n = (s0 + Math.sin(p1 * rad)) / 2, c = 1 + s0 * (2 * n - s0), r0 = Math.sqrt(c) / n;
+  const raw = (lng, lat) => {
+    const r = Math.sqrt(c - 2 * n * Math.sin(lat * rad)) / n, a = (lng + rotate) * rad * n;
+    return [r * Math.sin(a), r0 - r * Math.cos(a)];
+  };
+  const [cx, cy] = raw(center[0] - rotate, center[1]);
+  return (lng, lat) => { const [x, y] = raw(lng, lat); return [tx + k * (x - cx), ty - k * (y - cy)]; };
+}
+const K = 1300, T = [487.5, 305];
+const lower48 = conic(96, [-0.6, 38.7], [29.5, 45.5], K, T);
+const alaska = conic(154, [-2, 58.5], [55, 65], 0.35 * K, [T[0] - 0.307 * K, T[1] + 0.201 * K]);
+const hawaii = conic(157, [-3, 19.9], [8, 18], K, [T[0] - 0.205 * K, T[1] + 0.212 * K]);
+const project = v => (v.state === 'AK' ? alaska : v.state === 'HI' ? hawaii : lower48)(v.lng, v.lat);
+
+// Small states get a labelled box off the coast as well as their outline: [state, x, y]
+const CALLOUTS = [['VT', 912, 120], ['NH', 912, 146], ['MA', 912, 172], ['RI', 912, 198], ['CT', 912, 224],
+  ['NJ', 912, 250], ['DE', 912, 276], ['MD', 912, 302], ['DC', 912, 328]];
+const STATE_NAME = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
+  DE: 'Delaware', DC: 'Washington, D.C.', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana',
+  IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan',
+  MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
+  NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma',
+  OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas',
+  UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+const SMALL = new Set(CALLOUTS.map(c => c[0]));
+const US = new Set(Object.keys(US_STATES));
 const INTL = 'INTL';
 const COUNTRY = { ON: 'Canada', AU: 'Australia', BS: 'Bahamas', GB: 'England', IE: 'Ireland', JP: 'Japan', MX: 'Mexico', DE: 'Germany' };
 const region = v => (US.has(v.state) ? v.state : INTL);
@@ -25,24 +43,39 @@ export function venueBrowser(el, { venues = VENUES, onChange = () => {} } = {}) 
   const counts = {};
   for (const v of venues) counts[region(v)] = (counts[region(v)] || 0) + 1;
 
+  // Dots never change, so they're drawn once and reused
+  const dots = venues.filter(v => US.has(v.state) && v.lat != null)
+    .map(v => { const [x, y] = project(v); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" data-dot="${v.state}"/>`; }).join('');
+
   const draw = () => {
-    const tile = (st, r, c, label = st) => {
-      const n = counts[st] || 0;
-      return `<button type="button" class="tile ${n ? 'tile--has' : ''} ${sel.state === st ? 'tile--on' : ''}" style="grid-row:${r + 1};grid-column:${c + 1}"
-        data-state="${st}" ${n ? '' : 'disabled'} aria-label="${label}: ${n} venues"><b>${label}</b>${n ? `<small>${n}</small>` : ''}</button>`;
-    };
+    const cls = st => `${counts[st] ? 'has' : ''} ${sel.state === st ? 'on' : ''}`;
+    const act = (st, label) => (counts[st]
+      ? `data-state="${st}" role="button" tabindex="0" aria-label="${label}: ${counts[st]} venue${counts[st] > 1 ? 's' : ''}"` : 'aria-hidden="true"');
+    const shapes = Object.entries(US_STATES).map(([st, s]) => `<path d="${s.d}" class="${cls(st)}" ${act(st, STATE_NAME[st])}><title>${STATE_NAME[st]}</title></path>`).join('');
+    const labels = Object.entries(US_STATES).filter(([st]) => !SMALL.has(st) && counts[st]).map(([st, s]) =>
+      `<text x="${s.x}" y="${s.y}" class="${sel.state === st ? 'on' : ''}">${st}<tspan x="${s.x}" dy="12">${counts[st]}</tspan></text>`).join('');
+    const boxes = CALLOUTS.filter(([st]) => counts[st]).map(([st, x, y]) =>
+      `<g class="callout ${cls(st)}" ${act(st, STATE_NAME[st])}><rect x="${x}" y="${y}" width="58" height="22" rx="5"/>`
+      + `<text x="${x + 8}" y="${y + 15}">${st} <tspan class="n">${counts[st]}</tspan></text></g>`).join('');
     const inState = sel.state ? venues.filter(v => region(v) === sel.state) : [];
     const cities = {};
     for (const v of inState) cities[cityLabel(v)] = (cities[cityLabel(v)] || 0) + 1;
     el.innerHTML = `
-      <div class="tile-map">${TILES.map(([st, r, c]) => tile(st, r, c)).join('')}${tile(INTL, 7, 11, 'World')}</div>
+      <div class="us-map">
+        <svg viewBox="0 0 975 610" aria-label="Map of the United States: pick a state">${shapes}<g class="dots ${sel.state ? 'dim' : ''}">${dots}</g>${labels}${boxes}</svg>
+        ${counts[INTL] ? `<button type="button" class="city-chip world ${sel.state === INTL ? 'on' : ''}" data-state="${INTL}">Outside the US <small>${counts[INTL]}</small></button>` : ''}
+      </div>
       ${sel.state ? `<div class="city-pick">
-        <div class="city-pick__head"><b>${sel.state === INTL ? 'Outside the US' : sel.state}</b>
+        <div class="city-pick__head"><b>${sel.state === INTL ? 'Outside the US' : STATE_NAME[sel.state] || sel.state}</b>
           <button type="button" class="link" data-clear>All states</button></div>
         <div class="city-chips">${Object.entries(cities).sort((a, b) => a[0].localeCompare(b[0])).map(([city, n]) =>
           `<button type="button" class="city-chip ${sel.city === city ? 'on' : ''}" data-city="${esc(city)}">${esc(city)} <small>${n}</small></button>`).join('')}</div>
       </div>` : '<p class="muted small">Pick a state to see its cities.</p>'}`;
+    if (sel.state) el.querySelectorAll(`[data-dot="${sel.state}"]`).forEach(d => d.classList.add('on'));
   };
+  el.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-state]')) { e.preventDefault(); e.target.closest('[data-state]').dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
   el.addEventListener('click', e => {
     const t = e.target.closest('[data-state],[data-city],[data-clear]');
     if (!t) return;
