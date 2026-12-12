@@ -47,13 +47,15 @@ export function stars(value, { name = '', editable = false } = {}) {
   return `<span class="stars ${editable ? 'stars--edit' : ''}" role="${editable ? 'radiogroup' : 'img'}" aria-label="${v} of 5">${items}</span>`;
 }
 
-// Wires every editable star group inside root; calls onSet(name, value)
+// Wires every editable star group inside root; calls onSet(name, value), value 0 when cleared
 export function bindStars(root, onSet) {
   root.querySelectorAll('.stars--edit').forEach(group => {
     group.addEventListener('click', e => {
       const b = e.target.closest('[data-star]');
       if (!b) return;
-      const n = +b.dataset.star;
+      // Clicking the rating already set clears it: every rating is optional
+      const was = group.querySelectorAll('.star.on').length;
+      const n = +b.dataset.star === was ? 0 : +b.dataset.star;
       group.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('on', i < n));
       onSet(b.dataset.name, n);
     });

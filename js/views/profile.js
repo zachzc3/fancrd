@@ -1,4 +1,4 @@
-import { getLogs, getProfile, saveProfile, getFriends, getSampleFan, fetchFan, follow, unfollow, isSignedIn, isUsernameTaken } from '../store.js';
+import { getLogs, getVenueRatings, getProfile, saveProfile, getFriends, getSampleFan, fetchFan, follow, unfollow, isSignedIn, isUsernameTaken } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { BLOCKED_USERNAME_WORDS } from '../data/sample.js';
 import { computeStats, favoriteVenues } from '../stats.js';
@@ -29,7 +29,7 @@ export function renderProfile(root) {
   const badges = evaluateBadges(logs, me);
   const earned = badges.filter(b => b.earned);
   const shown = (me.displayedBadges?.length ? me.displayedBadges.map(id => earned.find(b => b.id === id)).filter(Boolean) : earned).slice(0, 10);
-  const favs = favoriteVenues(logs);
+  const favs = favoriteVenues(logs, getVenueRatings());
   const following = getFriends().filter(f => (me.following || []).includes(f.username));
 
   root.innerHTML = `
@@ -69,7 +69,7 @@ export function renderProfile(root) {
     <section class="section">
       <div class="section__head"><h2>Top 3 venues</h2></div>
       <ol class="fav-venues">${favs.map(f => `<li><a href="#/venue/${f.venue.id}">${esc(f.venue.name)}</a>
-        <span>${stars(f.avg)} <small class="muted">${f.visits} visit${f.visits > 1 ? 's' : ''}</small></span></li>`).join('')}</ol>
+        <span>${stars(f.avg)} <small class="muted">${f.visits} visit${f.visits === 1 ? "" : "s"}</small></span></li>`).join('')}</ol>
     </section>
   </div>
 

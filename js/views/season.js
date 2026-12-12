@@ -131,7 +131,7 @@ export function renderSeason(root) {
     }));
     body.querySelector('[data-save]').addEventListener('click', async e => {
       const { add, remove } = changes();
-      if (remove.length && !confirm(`Remove ${remove.length} logged game${remove.length > 1 ? 's' : ''}? Any rating, notes or photo on ${remove.length > 1 ? 'them' : 'it'} will be deleted too.`)) return;
+      if (remove.length && !confirm(`Remove ${remove.length} logged game${remove.length > 1 ? 's' : ''}? Any review, venue rating or photo on ${remove.length > 1 ? 'them' : 'it'} will be deleted too.`)) return;
       e.target.disabled = true;
       e.target.textContent = 'Saving…';
       const before = new Set(evaluateBadges(getLogs(), me).filter(b => b.earned).map(b => b.id));

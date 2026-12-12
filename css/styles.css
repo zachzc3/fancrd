@@ -501,3 +501,19 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 .season-game__res { font-size: 13px; white-space: nowrap; }
 .season-game__res .win { color: var(--green); }
 .season-game__res .loss { color: var(--red-2); }
+
+/* Reviews and venue ratings */
+.stub__attended { font: 700 10px var(--body); letter-spacing: .08em; color: var(--paper-ink); border: 1px solid var(--paper-ink); padding: 1px 5px; border-radius: 3px; opacity: .75; }
+.review-box { display: grid; gap: 8px; }
+.review-box legend small, .review-box h3 small { font-weight: 400; }
+.review-box textarea { width: 100%; }
+.stub-detail h3, .ratings h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 6px; }
+.my-ratings { display: grid; gap: 14px; grid-template-columns: minmax(220px, 300px) 1fr; align-items: start; }
+.my-ratings__avg { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.my-ratings__avg .big { font: 700 34px var(--display); }
+.rating-history { display: grid; gap: 6px; }
+.rating-history li { list-style: none; display: grid; grid-template-columns: 110px auto 1fr auto; gap: 10px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+.rating-history .trend-up { color: var(--green); } .rating-history .trend-down { color: var(--red-2); }
+.rating-history ol { margin: 0; padding: 0; }
+@media (max-width: 640px) { .my-ratings { grid-template-columns: 1fr; } .rating-history li { grid-template-columns: 1fr auto; } }

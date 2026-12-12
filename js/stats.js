@@ -22,14 +22,13 @@ export function computeStats(logs) {
   };
 }
 
-// Favorite venues: highest average overall rating, ties broken by visit count
-export function favoriteVenues(logs, n = 3) {
+// Favorite venues: highest average of every overall venue rating the fan has given there (a fan
+// can rate a venue many times), ties broken by visit count
+export function favoriteVenues(logs, ratings = [], n = 3) {
   const agg = {};
-  logs.forEach(l => {
-    const a = (agg[l.venue] ||= { sum: 0, rated: 0, visits: 0 });
-    a.visits++;
-    if (l.rating?.overall) { a.sum += l.rating.overall; a.rated++; }
-  });
+  const at = id => (agg[id] ||= { sum: 0, rated: 0, visits: 0 });
+  logs.forEach(l => { at(l.venue).visits++; });
+  ratings.forEach(r => { if (r.overall) { at(r.venue).sum += r.overall; at(r.venue).rated++; } });
   return Object.entries(agg)
     .map(([id, a]) => ({ venue: VENUE_BY_ID[id], avg: a.rated ? a.sum / a.rated : 0, visits: a.visits }))
     .sort((x, y) => y.avg - x.avg || y.visits - x.visits)

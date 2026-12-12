@@ -1,7 +1,7 @@
-import { getLogs, getProfile, addLog, updateLog, getFriends, isSignedIn } from '../store.js';
+import { getLogs, getVenueRatings, getProfile, addLog, updateLog, getFriends, isSignedIn } from '../store.js';
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
-import { esc, stars, bindStars, toast } from '../components/ui.js';
+import { esc, stars, bindStars, toast, fmtDate } from '../components/ui.js';
 import { RATING_FIELDS } from '../components/stub.js';
 import { findGames, coverage } from '../autofill.js';
 import { openVenuePicker } from '../components/venue-map.js';
@@ -20,6 +20,7 @@ export function renderLog(root) {
   // #/log?edit=<id>: the same form, filled with a logged event, saving over it
   const editing = params.get('edit') ? getLogs().find(l => l.id === params.get('edit')) : null;
   const rating = { ...(editing?.rating || {}) };
+  let gameRating = editing?.gameRating || 0;
   const today = new Date().toISOString().slice(0, 10);
 
   root.innerHTML = `
@@ -64,14 +65,18 @@ export function renderLog(root) {
         .map(f => `<label class="chip"><input type="checkbox" name="with" value="${f.username}"><span>@${esc(f.username)}</span></label>`).join('')}</div>
     </fieldset>
 
-    <fieldset class="field"><legend>Rate it</legend>
+    <fieldset class="field review-box"><legend>Your review <small class="muted">optional</small></legend>
+      <div class="rating-row rating-row--main" data-game><span>Rate the game</span>${stars(gameRating, { name: 'game', editable: true })}</div>
+      <textarea name="notes" rows="3" aria-label="Review" placeholder="How was it? Best moment, where you sat, what you ate…"></textarea>
+    </fieldset>
+
+    <fieldset class="field review-box"><legend>Rate the venue <small class="muted">optional</small></legend>
+      <p class="muted small" data-last-rating></p>
       <div class="ratings ratings--inline">
         <div class="rating-row rating-row--main"><span>Overall</span>${stars(rating.overall || 0, { name: 'overall', editable: true })}</div>
         ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(rating[k] || 0, { name: k, editable: true })}</div>`).join('')}
       </div>
     </fieldset>
-
-    <label class="field"><span>Notes</span><textarea name="notes" rows="3" placeholder="Best moment, where you sat, what you ate…"></textarea></label>
     <p class="err" data-form-err></p>
     <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">${editing ? 'Save changes' : 'Fancrd it'}</button></div>
     <p class="muted small credits">Game details from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> (CC BY 4.0), <a href="https://collegefootballdata.com">CollegeFootballData.com</a>, NBA results from <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">FiveThirtyEight</a> (CC BY 4.0) and Wikipedia game logs (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), and Retrosheet. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
@@ -95,7 +100,16 @@ export function renderLog(root) {
     syncHome();
   };
   // Home team defaults to the venue's tenant unless it's a neutral-site game
+  // Under "Rate the venue": what the fan said about this venue before, so a new rating can differ
+  const showLastRating = () => {
+    const past = getVenueRatings().filter(r => r.venue === $('venue').value && r.id !== editing?.venueRatingId);
+    const last = past[past.length - 1];
+    form.querySelector('[data-last-rating]').innerHTML = last
+      ? `You last rated it ${last.overall}★ on ${fmtDate(last.date)}${past.length > 1 ? ` (average ${(past.reduce((a, r) => a + r.overall, 0) / past.length).toFixed(1)} over ${past.length} ratings)` : ''}. Rate it again if your opinion has changed, or leave it blank.`
+      : 'How was the stadium itself? You can rate it again on later visits.';
+  };
   const syncHome = () => {
+    showLastRating();
     const v = VENUE_BY_ID[$('venue').value];
     const tenant = v?.teams.find(t => TEAMS[t].league === $('league').value);
     if (tenant && !$('neutral').checked) $('home').value = tenant;
@@ -197,7 +211,7 @@ export function renderLog(root) {
   $('date').addEventListener('change', autofill);
   $('neutral').addEventListener('change', syncHome);
   form.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; syncKind(); autofill(); }));
-  bindStars(form, (k, n) => { rating[k] = n; });
+  bindStars(form, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -205,7 +219,9 @@ export function renderLog(root) {
     const date = $('date').value;
     if (!date) { err.textContent = 'Add the date you went.'; return; }
     if (date > today) { err.textContent = 'That date is in the future. Log it after the game!'; return; }
-    const log = { league: $('league').value, venue: $('venue').value, date, with: [...form.querySelectorAll('[name=with]:checked')].map(c => c.value), rating, notes: $('notes').value.trim() };
+    if (!rating.overall && RATING_FIELDS.some(([k]) => rating[k])) { err.textContent = 'Give the venue an overall star rating too, or clear the others.'; return; }
+    const log = { league: $('league').value, venue: $('venue').value, date, with: [...form.querySelectorAll('[name=with]:checked')].map(c => c.value),
+      rating, gameRating: kind === 'game' ? gameRating : 0, notes: $('notes').value.trim() };
     if (kind === 'game') {
       if (!$('away').value) { err.textContent = 'Pick the away team.'; return; }
       if ($('away').value === $('home').value) { err.textContent = 'A team can’t play itself.'; return; }

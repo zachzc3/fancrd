@@ -18,6 +18,7 @@ let me = null;
 let logs = [];
 let following = [];
 let followingLogs = [];
+let venueRatings = [];   // the signed-in fan's venue ratings, oldest first
 let recoveringPassword = false;
 // Supabase's PKCE flow doesn't reliably say a sign-in came from a reset email, so the browser that
 // asked for the reset remembers it (PKCE links only work in that browser anyway)
@@ -51,6 +52,8 @@ function rowToFan(row) {
 }
 
 function rowToLog(row, { showPhoto = false } = {}) {
+  // One rating per visit (log_id is unique), so Supabase may send an object rather than a list
+  const vr = Array.isArray(row.venue_ratings) ? row.venue_ratings[0] : row.venue_ratings;
   return {
     id: row.id,
     league: row.league,
@@ -66,18 +69,24 @@ function rowToLog(row, { showPhoto = false } = {}) {
     extra: row.extra,
     doubleheader: row.doubleheader,
     openingDay: row.opening_day,
-    rating: {
-      overall: row.rating_overall, food: row.rating_food, seating: row.rating_seating,
-      amenities: row.rating_amenities, parking: row.rating_parking, transit: row.rating_transit,
-    },
+    gameRating: row.game_rating || 0,
+    // The venue rating given on this visit, if any (venue_ratings.log_id)
+    rating: ratingOf(vr),
+    venueRatingId: vr?.id || null,
     notes: row.notes || '',
     photo: showPhoto ? photoUrl(row.photo_path) : null,
     with: (row.log_companions || []).map(c => c.profiles?.username).filter(Boolean),
   };
 }
 
+const RATING_KEYS = ['overall', 'food', 'seating', 'amenities', 'parking', 'transit'];
+const ratingOf = row => Object.fromEntries(RATING_KEYS.map(k => [k, row?.[k] || 0]));
+function rowToVenueRating(row) {
+  return { id: row.id, venue: VENUE_BY_ID[row.venue_id]?.id ?? row.venue_id, logId: row.log_id, date: row.rated_on, ...ratingOf(row) };
+}
+const venueRatingRow = r => Object.fromEntries(RATING_KEYS.map(k => [k, r[k] || null]));
+
 function logToRow(log) {
-  const r = log.rating || {};
   const row = {
     league: log.league || null,
     venue_id: log.venue,
@@ -91,19 +100,14 @@ function logToRow(log) {
     extra: !!log.extra,
     doubleheader: !!log.doubleheader,
     opening_day: !!log.openingDay,
-    rating_overall: r.overall || null,
-    rating_food: r.food || null,
-    rating_seating: r.seating || null,
-    rating_amenities: r.amenities || null,
-    rating_parking: r.parking || null,
-    rating_transit: r.transit || null,
+    game_rating: log.gameRating || null,
     notes: log.notes || null,
   };
   return row;
 }
 
 const byNewest = (a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || ''));
-const LOG_SELECT = '*, log_companions(profiles(username))';
+const LOG_SELECT = '*, log_companions(profiles(username)), venue_ratings(*)';
 
 function fanWithStats(fan, fanLogs) {
   const stats = computeStats(fanLogs);
@@ -113,12 +117,14 @@ function fanWithStats(fan, fanLogs) {
 
 async function loadAccount() {
   const uid = session.user.id;
-  const [profile, priv, ownLogs, follows] = await Promise.all([
+  const [profile, priv, ownLogs, follows, ownRatings] = await Promise.all([
     db.from('profiles').select('*').eq('id', uid).single().then(check),
     db.from('private_profiles').select('*').eq('user_id', uid).single().then(check),
     db.from('logs').select(LOG_SELECT).eq('user_id', uid).then(check),
     db.from('follows').select('profiles!follows_followee_id_fkey(*)').eq('follower_id', uid).then(check),
+    db.from('venue_ratings').select('*').eq('user_id', uid).order('rated_on').order('created_at').then(check),
   ]);
+  venueRatings = ownRatings.map(rowToVenueRating);
 
   const followees = follows.map(f => f.profiles).filter(Boolean);
   const followeeLogs = followees.length
@@ -165,6 +171,7 @@ function clearAccount() {
   logs = [];
   following = [];
   followingLogs = [];
+  venueRatings = [];
 }
 
 async function refresh() {
@@ -217,6 +224,10 @@ export const getProfile = () => me || SAMPLE_USER;
 export const getLogs = () => (isSignedIn() ? logs : [...SAMPLE_LOGS].sort(byNewest));
 export const getFriends = () => (isSignedIn() ? following : SAMPLE_FRIENDS);
 export const getFollowingLogs = () => followingLogs;
+// Sample mode: the sample visits' ratings stand in for venue ratings
+export const getVenueRatings = () => (isSignedIn() ? venueRatings
+  : SAMPLE_LOGS.filter(l => l.rating?.overall).map(l => ({ id: 'r-' + l.id, venue: l.venue, logId: l.id, date: l.date, ...l.rating }))
+    .sort((a, b) => a.date.localeCompare(b.date)));
 
 // ---------------------------------------------------------------------------
 // Accounts
@@ -356,9 +367,34 @@ export async function addLog(log) {
     .insert({ ...logToRow(log), user_id: session.user.id })
     .select('id').single().then(check);
   if (log.with?.length) await setCompanions(row.id, log.with);
+  if (log.rating?.overall) await saveVisitRating({ id: row.id, venue: log.venue, date: log.date }, log.rating);
   await refresh();
   notify();
   return row.id;
+}
+
+// Adds, changes or (with no overall stars) removes the venue rating given on a visit
+async function saveVisitRating(log, rating, existingId = null) {
+  if (!rating?.overall) {
+    if (existingId) await db.from('venue_ratings').delete().eq('id', existingId).then(check);
+    return;
+  }
+  const row = { ...venueRatingRow(rating), venue_id: log.venue, rated_on: log.date };
+  if (existingId) await db.from('venue_ratings').update(row).eq('id', existingId).then(check);
+  else await db.from('venue_ratings').insert({ ...row, user_id: session.user.id, log_id: log.id }).then(check);
+}
+
+// A venue rating not tied to a visit, from the venue page
+export async function addVenueRating({ venue, date, ...rating }) {
+  await db.from('venue_ratings').insert({ ...venueRatingRow(rating), user_id: session.user.id, venue_id: venue, rated_on: date }).then(check);
+  await refresh();
+  notify();
+}
+
+export async function removeVenueRating(id) {
+  await db.from('venue_ratings').delete().eq('id', id).then(check);
+  await refresh();
+  notify();
 }
 
 // The season checklist saves many games at once: one insert, one delete, one reload
@@ -375,6 +411,10 @@ export async function updateLog(id, patch) {
   if (patch.photoFile) row.photo_path = await uploadPhoto(patch.photoFile, `log-${id}`);
   await db.from('logs').update(row).eq('id', id).then(check);
   if ('with' in patch) await setCompanions(id, patch.with || []);
+  if ('rating' in patch || 'venue' in patch || 'date' in patch) {
+    const merged = { ...existing, ...patch, id };
+    await saveVisitRating(merged, merged.rating, existing.venueRatingId);
+  }
   await refresh();
   notify();
 }
@@ -398,7 +438,8 @@ export async function fetchFan(username) {
   const fanLogs = (await db.from('logs').select(LOG_SELECT).eq('user_id', rows[0].id).then(check))
     .map(l => rowToLog(l))
     .sort(byNewest);
-  return { fan: fanWithStats(rowToFan(rows[0]), fanLogs), logs: fanLogs };
+  const ratings = (await db.from('venue_ratings').select('*').eq('user_id', rows[0].id).order('rated_on').then(check)).map(rowToVenueRating);
+  return { fan: fanWithStats(rowToFan(rows[0]), fanLogs), logs: fanLogs, ratings };
 }
 
 export async function follow(fanId) {

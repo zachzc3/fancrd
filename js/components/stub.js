@@ -1,4 +1,5 @@
-// Ticket stub for a logged event + its detail editor (notes, photo, category ratings).
+// Ticket stub for a logged event + its detail editor: the fan's review of the game (stars, text, photo)
+// and, separately, the venue rating they gave on that visit.
 import { TEAMS, VENUE_BY_ID } from '../data/venues.js';
 import { updateLog, removeLog, isSignedIn } from '../store.js';
 import { esc, fmtDate, fmtTime, stars, bindStars, openModal, closeModal, readFileAsDataUrl, teamChip, toast } from './ui.js';
@@ -23,7 +24,7 @@ export function ticketStub(log) {
   return `
   <button class="stub" type="button" data-log="${log.id}">
     <div class="stub__main">
-      <div class="stub__top"><span class="stub__league">${esc(log.league || '')}</span>${log.doubleheader ? '<span class="stub__tag">DH</span>' : ''}${log.openingDay ? '<span class="stub__tag">Opening Day</span>' : ''}</div>
+      <div class="stub__top"><span class="stub__league">${esc(log.league || '')}</span><span class="stub__attended">✓ Attended</span>${log.doubleheader ? '<span class="stub__tag">DH</span>' : ''}${log.openingDay ? '<span class="stub__tag">Opening Day</span>' : ''}</div>
       <div class="stub__matchup">${matchup(log)}</div>
       <div class="stub__venue">${esc(v?.name)}</div>
       <div class="stub__meta">${esc(v?.city)}, ${esc(v?.state)}${log.time ? ' · ' + fmtTime(log.time) : ''}</div>
@@ -32,7 +33,7 @@ export function ticketStub(log) {
       <div class="stub__mon">${d.toLocaleString('en-US', { month: 'short' }).toUpperCase()}</div>
       <div class="stub__day">${d.getDate()}</div>
       <div class="stub__yr">${d.getFullYear()}</div>
-      ${stars(log.rating?.overall)}
+      ${log.gameRating ? stars(log.gameRating) : ''}
     </div>
   </button>`;
 }
@@ -47,6 +48,7 @@ export function openStubDetail(log, editable = isSignedIn()) {
   if (!log) return;
   const v = VENUE_BY_ID[log.venue];
   const rating = { ...(log.rating || {}) };
+  let gameRating = log.gameRating || 0;
   let photo = log.photo || null;
   let photoFile = null;
   const title = log.home ? `${TEAMS[log.away]?.name} ${log.neutral ? 'vs' : '@'} ${TEAMS[log.home]?.name}` : 'Stadium visit';
@@ -63,12 +65,17 @@ export function openStubDetail(log, editable = isSignedIn()) {
             ${photo ? `<img src="${photo}" alt="">` : '<span>Add a photo from the game</span>'}
             ${editable ? '<input type="file" accept="image/*" aria-label="Upload photo">' : ''}
           </div>
-          <label class="field"><span>Notes</span>
-            <textarea rows="4" ${editable ? '' : 'readonly'} placeholder="Best moment, where you sat, what you ate…">${esc(log.notes || '')}</textarea></label>
+          <div class="review-box">
+            <h3>Review</h3>
+            ${log.home ? `<div class="rating-row rating-row--main"><span>The game</span>${stars(gameRating, { name: 'game', editable })}</div>` : ''}
+            ${editable || log.notes ? `<textarea rows="4" aria-label="Review" ${editable ? '' : 'readonly'} placeholder="How was it? Best moment, where you sat, what you ate…">${esc(log.notes || '')}</textarea>` : ''}
+          </div>
         </div>
         <div class="ratings">
+          <h3>The venue, this visit</h3>
           <div class="rating-row rating-row--main"><span>Overall</span>${stars(rating.overall, { name: 'overall', editable })}</div>
           ${RATING_FIELDS.map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(rating[k], { name: k, editable })}</div>`).join('')}
+          <a class="small" href="#/venue/${esc(log.venue)}" data-venue-link>All your ratings of ${esc(v?.name)}</a>
           ${(log.with || []).length ? `<div class="with">With ${log.with.map(u => `<a href="#/u/${esc(u)}">@${esc(u)}</a>`).join(', ')}</div>` : ''}
         </div>
       </div>
@@ -79,8 +86,9 @@ export function openStubDetail(log, editable = isSignedIn()) {
     </div>`, {
     wide: true,
     onMount: m => {
+      m.querySelector('[data-venue-link]').addEventListener('click', () => closeModal());
       if (!editable) return;
-      bindStars(m, (k, n) => { rating[k] = n; });
+      bindStars(m, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
       m.querySelector('input[type=file]').addEventListener('change', async e => {
         const f = e.target.files[0];
         if (!f) return;
@@ -92,13 +100,14 @@ export function openStubDetail(log, editable = isSignedIn()) {
         drop.insertAdjacentHTML('afterbegin', `<img src="${photo}" alt="">`);
       });
       m.querySelector('[data-save]').addEventListener('click', async () => {
-        try { await updateLog(log.id, { rating, photoFile, notes: m.querySelector('textarea').value }); } catch (ex) { toast(esc(ex.message || 'Could not save. Please try again.')); return; }
+        if (!rating.overall && RATING_FIELDS.some(([k]) => rating[k])) { toast('Give the venue an overall star rating too, or clear the others.'); return; }
+        try { await updateLog(log.id, { rating, gameRating, photoFile, notes: m.querySelector('textarea').value }); } catch (ex) { toast(esc(ex.message || 'Could not save. Please try again.')); return; }
         closeModal();
         toast('Ticket stub saved');
       });
       m.querySelector('[data-edit]').addEventListener('click', () => closeModal());
       m.querySelector('[data-remove]').addEventListener('click', async () => {
-        if (!confirm('Remove this event from your log?')) return;
+        if (!confirm('Remove this game from your log? Its review, photo and the venue rating from this visit go too.')) return;
         try { await removeLog(log.id); } catch (ex) { toast(esc(ex.message || 'Could not remove. Please try again.')); return; }
         closeModal();
         toast('Event removed');
