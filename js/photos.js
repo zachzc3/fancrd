@@ -51,13 +51,20 @@ const stripHtml = html => {
   return d.textContent.replace(/\s+/g, ' ').trim();
 };
 const okFile = f => f && !NOT_A_PHOTO.test(f);
+// Commons author fields sometimes carry an e-mail address or "Photo by"; credit the name only
+export const cleanAuthor = a => (a || '')
+  .replace(/\S+@\S+\.\w+/g, '')
+  .replace(/\b(contact|e-?mail|mail)\s*:?/gi, '')
+  .replace(/^\s*(photo(graph)?|picture|image)(\s+(taken\s+)?by|\s*:)\s*/i, '')
+  .replace(/[\s,;:()-]+$/, '').replace(/\s+/g, ' ').trim() || 'Unknown author';
 
 // Synchronous: the photo if it is already known, else null
 export function venuePhoto(id) {
   const v = VENUE_BY_ID[id];
   if (!v) return null;
   if (LOCAL_PHOTOS[v.id]) return LOCAL_PHOTOS[v.id];
-  return fresh(cache[v.id]) ? cache[v.id].p : null;
+  const p = fresh(cache[v.id]) ? cache[v.id].p : null;
+  return p && { ...p, author: cleanAuthor(p.author) };
 }
 
 const pending = new Map();
