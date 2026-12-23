@@ -12,6 +12,7 @@ import { renderLog } from './views/log.js';
 import { renderSeason } from './views/season.js';
 import { renderCredits } from './views/credits.js';
 import { renderRecap } from './views/recap.js';
+import { renderRivalries } from './views/rivalries.js';
 
 const app = document.getElementById('app');
 
@@ -29,6 +30,7 @@ const ROUTES = [
   [/^\/log\/season$/, renderSeason, ''],
   [/^\/credits$/, renderCredits, ''],
   [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],
+  [/^\/rivalries(?:\/(NFL|CFB|MLB|NBA))?$/, renderRivalries, 'rankings'],
 ];
 
 let cleanup = null;

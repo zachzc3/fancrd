@@ -7,6 +7,10 @@ import { ticketStub, bindStubs } from '../components/stub.js';
 import { waitlistForm, bindWaitlist } from '../components/waitlist.js';
 import { venueCard } from '../components/venue-card.js';
 import { hydratePhotos, loadVenuePhotos, photoCredit } from '../photos.js';
+import { RIVALRIES } from '../data/rivalries.js';
+import { rivalryCard, bindRivalries } from './rivalries.js';
+
+const HOME_RIVALRIES = ['the-game', 'bears-packers', 'lakers-celtics'];
 
 // Venues on the hero's fan cards
 const HERO_VENUES = ['wrigley', 'lambeau', 'rose-bowl'];
@@ -88,6 +92,10 @@ export function renderHome(root) {
     <div class="venue-grid" data-near-grid></div>
   </section>
 
+  <section class="section">
+    <div class="section__head"><h2>Rivalry polls</h2><a href="#/rivalries">All ${RIVALRIES.length} →</a></div>
+    <div class="rivalry-grid rivalry-grid--home" data-rivalries>${HOME_RIVALRIES.map(id => rivalryCard(RIVALRIES.find(r => r.id === id), { compact: true })).join('')}</div>
+  </section>
   <div class="two-col">
     <section class="section">
       <div class="section__head"><h2>Friends' activity</h2></div>
@@ -112,6 +120,13 @@ export function renderHome(root) {
   bindWaitlist(root);
   hydratePhotos(root);
   bindNearMe(root);
+  const rv = root.querySelector('[data-rivalries]');
+  bindRivalries(rv, id => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = rivalryCard(RIVALRIES.find(r => r.id === id), { compact: true });
+    rv.querySelector(`#r-${id}`).replaceWith(tmp.firstElementChild);
+    hydratePhotos(rv);
+  });
   // One credit line under the hand of cards (the cards overlap, so per-card credits would hide)
   loadVenuePhotos(HERO_VENUES).then(found => {
     const el = root.querySelector('[data-hero-credit]');

@@ -18,7 +18,8 @@ export function renderRankings(root) {
     .sort((a, b) => b.r.avg - a.r.avg).slice(0, 10);
 
   root.innerHTML = `
-  <section class="page-head"><h1>Rankings</h1><p class="muted">Community venue ratings and the fans who've been everywhere. (Sample numbers.)</p></section>
+  <section class="page-head"><h1>Rankings</h1><p class="muted">Community venue ratings and the fans who've been everywhere. (Sample numbers.)</p>
+    <p><a class="btn btn--ghost" href="#/rivalries">Rivalry polls: who wins the next one? →</a></p></section>
   <div class="rank-grid">
     ${LEAGUES.map(l => `<section class="section rank-col">
       <div class="section__head"><h2>Top ${l.name} venues</h2></div>

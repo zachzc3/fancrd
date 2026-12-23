@@ -37,6 +37,7 @@ Then open http://localhost:8123/
 | `js/data/venue-photos.js` | Photo picks: Wikipedia titles for ambiguous names, pinned Commons files, venues to skip |
 | `js/components/venue-card.js` | Venue card with photo, used on Home, Venues and venue pages |
 | `js/views/recap.js` | Year in review (`#/recap`, `#/recap/2025`) |
+| `js/views/rivalries.js`, `js/data/rivalries.js` | Rivalry polls (`#/rivalries`); picks are kept in the browser, vote totals are samples |
 | `js/views/credits.js` | Photo and data credits (`#/credits`); `#/credits?audit` shows every venue's photo as a tile |
 | `data/games/` | Game files the autofill reads, built by `scripts/build_games.py` (see below) |
 | `img/logos/` | Team logos, `<team id>.png`, 96px |

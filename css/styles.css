@@ -142,10 +142,10 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 .venue-card__photo .venue-card__teams { position: absolute; left: 10px; bottom: 10px; }
 .venue-card__rating { margin-top: auto; padding-top: 8px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
 /* Venue photos: team-color art until (or unless) a real photo loads */
-[data-photo] { --photo: none; background-color: var(--c1, #333); background-image: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.55)), var(--photo),
+[data-photo]:not(input) { --photo: none; background-color: var(--c1, #333); background-image: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.55)), var(--photo),
   repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 26px), linear-gradient(135deg, var(--c1, #3a3a3a), var(--c2, #1d1d1d));
   background-size: cover; background-position: center; }
-[data-photo]:not(.has-photo) { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 26px), linear-gradient(135deg, var(--c1, #3a3a3a), var(--c2, #1d1d1d)); }
+[data-photo]:not(.has-photo):not(input) { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 26px), linear-gradient(135deg, var(--c1, #3a3a3a), var(--c2, #1d1d1d)); }
 .venue-card__photo { position: relative; aspect-ratio: 16 / 9; transition: filter .2s; }
 .venue-card:hover .venue-card__photo { filter: brightness(1.08); }
 .venue-card__photo .visited-tag { position: absolute; top: 10px; right: 10px; background: var(--red); color: #fff; padding: 3px 8px; border-radius: 999px; }
@@ -634,3 +634,35 @@ a.recap-card:hover { border-color: var(--red); }
 }
 .team-chip.has-logo.dark-tile { background: #1d1d1d; }
 .card-preview { max-width: 420px; margin: 0 auto 20px; }
+
+/* Rivalry polls */
+.tabs a { color: var(--muted); font: 600 14px var(--body); padding: 10px 16px; border-bottom: 2px solid transparent; white-space: nowrap; text-decoration: none; }
+.tabs a.on, .tabs a:hover { color: var(--text); }
+.tabs a.on { border-bottom-color: var(--red); }
+.rivalry-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin-bottom: 34px; }
+.rivalry { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.rivalry__photo { position: relative; aspect-ratio: 16 / 8; display: flex; align-items: center; justify-content: center; }
+.rivalry__photo .chip { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 99px; }
+.rivalry__seen { position: absolute; top: 10px; right: 10px; background: var(--red); color: #fff; font: 700 11px var(--body); padding: 3px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .04em; }
+.rivalry__logos { display: flex; align-items: center; gap: 14px; background: rgba(0,0,0,.45); padding: 10px 18px; border-radius: 99px; backdrop-filter: blur(4px); }
+.rivalry__logos img { width: 54px; height: 54px; object-fit: contain; background: #fff; border-radius: 50%; padding: 6px; }
+.rivalry__logos em { color: #fff; font: 700 italic 16px var(--display, inherit); text-transform: uppercase; }
+.rivalry__body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.rivalry__body h3 { margin: 0; font-size: 20px; }
+.rivalry__body p { margin: 0; }
+.rivalry__q { font-weight: 600; font-size: 14px; margin-top: auto !important; padding-top: 4px; }
+.rivalry__picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rivalry__pick { display: flex; align-items: center; gap: 8px; background: var(--bg, #161616); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: 600 13px var(--body); padding: 8px 10px; cursor: pointer; text-align: left; min-width: 0; }
+.rivalry__pick img { width: 26px; height: 26px; object-fit: contain; flex: none; background: #fff; border-radius: 50%; padding: 2px; }
+.rivalry__pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.rivalry__pick b { font-size: 13px; }
+.rivalry__pick:hover { border-color: var(--muted); }
+.rivalry__pick.is-picked { border-color: var(--c1); box-shadow: inset 0 0 0 1px var(--c1); }
+.rivalry__bar { height: 8px; border-radius: 99px; background: var(--c2); overflow: hidden; }
+.rivalry__bar i { display: block; height: 100%; width: var(--a); background: var(--c1); }
+.rivalry__count { font-size: 12px; color: var(--muted); }
+.rivalry-grid--home .rivalry__photo { aspect-ratio: 16 / 7; }
+@media (max-width: 560px) {
+  .rivalry-grid { grid-template-columns: 1fr; gap: 14px; }
+  .rivalry__logos img { width: 44px; height: 44px; }
+}

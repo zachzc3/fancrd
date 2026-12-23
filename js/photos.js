@@ -1,8 +1,8 @@
 // Real venue photos from Wikipedia and Wikimedia Commons, freely licensed only, with credits.
 //
 // Order for each venue:
-//   1. A photo saved in the repo (js/data/venue-photos.js LOCAL_PHOTOS, built by
-//      scripts/fetch_venue_photos.py), so the site needs no outside lookups for it
+//   1. A photo saved in LOCAL_PHOTOS (js/data/venue-photos.js), for any venue whose photo
+//      is stored in the repo itself, so the site needs no outside lookups for it
 //   2. A file pinned by hand in PHOTO_FILES
 //   3. The lead image of the venue's Wikipedia article (free licences only)
 //   4. The image Wikidata marks as the venue's photo (property P18)
@@ -214,21 +214,53 @@ export function photoCredit(p, { short = false } = {}) {
 
 // Fills every element in root with data-photo="<venue id>": sets its background photo and, inside
 // it, any [data-credit] element with the credit line
-export function hydratePhotos(root) {
-  const els = [...root.querySelectorAll('[data-photo]')];
-  if (!els.length) return;
-  const paint = () => els.forEach(el => {
-    const p = venuePhoto(el.dataset.photo);
-    if (!p || el.classList.contains('has-photo')) return;
+// Wikimedia serves thumbnails at set widths, so a small card can ask for a smaller file
+const STEPS = [330, 500, 960, 1280];
+export function sizedSrc(src, cssWidth) {
+  const m = /\/thumb\/.+\/(\d+)px-[^/]+$/.exec(src);
+  if (!m || !cssWidth) return src;
+  const need = cssWidth * Math.min(window.devicePixelRatio || 1, 2);
+  const w = STEPS.find(s => s >= need) || 1280;
+  return w >= +m[1] ? src : src.replace(/\/(\d+)px-([^/]+)$/, `/${w}px-$2`);
+}
+
+// Paints one element once its photo is known; tries the full-size file, then once more, if a smaller one fails
+function paintOne(el) {
+  const p = venuePhoto(el.dataset.photo);
+  if (!p || el.classList.contains('has-photo') || el.dataset.loading) return;
+  el.dataset.loading = '1';
+  const tries = [sizedSrc(p.src, el.clientWidth), p.src, p.src].filter((s, i, a) => i === 2 || a.indexOf(s) === i);
+  const attempt = i => {
+    if (i >= tries.length) { delete el.dataset.loading; return; }
     const img = new Image();
     img.onload = () => {
-      el.style.setProperty('--photo', `url("${p.src.replace(/"/g, '%22')}")`);
+      el.style.setProperty('--photo', `url("${tries[i].replace(/"/g, '%22')}")`);
       el.classList.add('has-photo');
+      delete el.dataset.loading;
       const c = el.querySelector('[data-credit]') || el.closest('.photo-card')?.querySelector('[data-credit]');
       if (c) c.innerHTML = photoCredit(p, { short: c.dataset.credit === 'short' });
     };
-    img.src = p.src;
-  });
+    img.onerror = () => setTimeout(() => attempt(i + 1), i ? 2000 : 0);
+    img.src = tries[i];
+  };
+  attempt(0);
+}
+
+// Fills every [data-photo] element under root. Photos load as they scroll near the screen.
+const seen = new WeakSet();
+const observer = 'IntersectionObserver' in window
+  ? new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    seen.add(e.target);
+    observer.unobserve(e.target);
+    paintOne(e.target);
+  }), { rootMargin: '400px 0px' })
+  : null;
+export function hydratePhotos(root) {
+  const els = [...root.querySelectorAll('div[data-photo], a[data-photo], section[data-photo]')];
+  if (!els.length) return;
+  els.forEach(el => observer ? observer.observe(el) : seen.add(el));
+  const paint = () => els.forEach(el => { if (seen.has(el)) paintOne(el); });
   paint();
   loadVenuePhotos(els.map(el => el.dataset.photo)).then(paint);
 }
