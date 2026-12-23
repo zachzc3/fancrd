@@ -1,4 +1,5 @@
-// Venue photo settings for js/photos.js.
+// Venue photo settings for js/photos.js. After changing anything here, bump CACHE_KEY in
+// js/photos.js so browsers that already looked a venue up look it up again.
 
 // Wikipedia article for venues whose name alone finds the wrong article (or a disambiguation page).
 // A title that turns out not to exist falls back to the article nearest the venue's coordinates.
@@ -25,11 +26,18 @@ export const WIKI_TITLES = {
   'cardinal-stadium-beaumont': 'Provost Umphrey Stadium',
   'bobcat-stadium-bozeman': 'Bobcat Stadium (Montana State)',
   'bobcat-stadium-san-marcos': 'UFCU Stadium',
+  'memorial-coliseum-portland': 'Veterans Memorial Coliseum (Portland, Oregon)',
+  'the-summit': 'Lakewood Church Central Campus',
 };
 
 // A specific Wikimedia Commons file for a venue, when the automatic pick isn't a good photo.
 // Use the file name as it appears after "File:" on Commons, with underscores.
-export const PHOTO_FILES = {};
+export const PHOTO_FILES = {
+  'coors': 'Coors_Field_panorama_2022.jpg',
+  'citi-field': 'Citi_Field_baseball_stadium_-_July_2024.jpg',
+  'the-summit': 'The_Summit,_exterior,_Houston.jpg',
+  'memorial-coliseum-portland': 'Veterans_Memorial_Coliseum_in_2013_-_Portland,_Oregon.jpg',
+};
 
 // Venues to show without a photo (no free photo exists, or every candidate is wrong)
 export const NO_PHOTO = [];

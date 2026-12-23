@@ -16,7 +16,7 @@ import { esc } from './components/ui.js';
 
 const WP = 'https://en.wikipedia.org/w/api.php';
 const SPARQL = 'https://query.wikidata.org/sparql';
-const CACHE_KEY = 'fancrd.venuePhotos.v1';
+const CACHE_KEY = 'fancrd.venuePhotos.v2';
 const CACHE_DAYS = 14;
 const WIDTH = 1280;
 // Files that are rarely a photo of the venue itself
