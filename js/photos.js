@@ -111,7 +111,7 @@ async function lookupBatch(batch) {
     }
 
     // 2. No matching article: the article closest to the venue's coordinates
-    await Promise.all(missed.filter(v => v.lat).map(async v => {
+    await pool(missed.filter(v => v.lat), 3, async v => {
       try {
         const data = await api(WP, {
           action: 'query', generator: 'geosearch', ggscoord: `${v.lat}|${v.lng}`, ggsradius: '1500', ggslimit: '8',
@@ -125,12 +125,12 @@ async function lookupBatch(batch) {
           .sort((a, b) => b.score - a.score)[0];
         if (best) art[v.id] = { qid: best.p.pageprops?.wikibase_item, lead: best.p.pageimage, title: best.p.title, geo: true };
       } catch { /* no photo for this one */ }
-    }));
+    });
 
     // 3. Wikidata's chosen image for each item (property P18), preferred over the article's lead image
     const qids = [...new Set(Object.values(art).map(a => a.qid).filter(Boolean))];
     const p18 = {};
-    await pool(qids, 6, async q => {
+    await pool(qids, 4, async q => {
       try {
         const data = await api(WD, { action: 'wbgetclaims', entity: q, property: 'P18' });
         const f = data.claims?.P18?.find(c => c.rank !== 'deprecated')?.mainsnak?.datavalue?.value;
