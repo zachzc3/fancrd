@@ -667,4 +667,4 @@ a.recap-card:hover { border-color: var(--red); }
   .rivalry-grid { grid-template-columns: 1fr; gap: 14px; }
   .rivalry__logos img { width: 44px; height: 44px; }
 }
-.rank-hero { display: flex; align-items: flex-end; aspect-ratio: 16 / 7; border-radius: 10px; margin-bottom: 10px; padding: 10px 12px; text-decoration: none; color: #fff; font: 600 14px var(--display); letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.rank-hero { display: flex; align-items: flex-end; aspect-ratio: 16 / 6; border-radius: 10px; margin-bottom: 10px; padding: 10px 12px; text-decoration: none; color: #fff; font: 600 14px var(--display); letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 1px 4px rgba(0,0,0,.6); }

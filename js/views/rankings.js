@@ -1,5 +1,5 @@
 import { getLogs, getProfile, getFriends } from '../store.js';
-import { VENUES, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
+import { VENUES, TEAMS, LEAGUES } from '../data/venues.js';
 import { computeStats, communityRating } from '../stats.js';
 import { evaluateBadges } from '../badges-engine.js';
 import { esc, iconSvg } from '../components/ui.js';
@@ -14,7 +14,8 @@ export function renderRankings(root) {
     ...getFriends(),
   ].sort((a, b) => b.stats.venues - a.stats.venues);
 
-  const topBy = league => VENUES.filter(v => !v.more && venueLeagues(v).includes(league))
+  // A league's venues are the ones its teams call home (not stadiums that only hosted a game)
+  const topBy = league => VENUES.filter(v => !v.more && v.teams.some(t => TEAMS[t]?.league === league))
     .map(v => ({ v, r: communityRating(v.id) }))
     .sort((a, b) => b.r.avg - a.r.avg).slice(0, 10);
 
