@@ -16,6 +16,7 @@ const ICONS = {
   basketball: `<circle ${S} cx="50" cy="50" r="34"/><path ${S} stroke-width="5" d="M16 50 H84 M50 16 V84 M27 25 C41 39 41 61 27 75 M73 25 C59 39 59 61 73 75"/>`,
   stadium: `<path ${S} d="M12 58 C12 40 88 40 88 58 V72 C88 88 12 88 12 72 Z M12 58 C12 72 88 72 88 58 M28 44 V24 M72 44 V24"/><path ${F} d="M20 18 h16 v8 h-16 z M64 18 h16 v8 h-16 z"/>`,
   pins: `<path ${S} stroke-width="5" d="M30 84 C18 66 14 58 14 50 A16 16 0 0 1 46 50 C46 58 42 66 30 84 Z M70 84 C58 66 54 58 54 50 A16 16 0 0 1 86 50 C86 58 82 66 70 84 Z M50 56 C40 40 36 34 36 28 A14 14 0 0 1 64 28 C64 34 60 40 50 56 Z"/>`,
+  calendarDiamond: `<rect ${S} x="12" y="18" width="76" height="70" rx="8"/><path ${S} d="M12 34 H88 M30 10 V24 M70 10 V24 M50 44 L66 60 L50 76 L34 60 Z"/>`,
   diamond: `<path ${S} d="M50 14 L86 50 L50 86 L14 50 Z"/><path ${F} d="M46 80 h8 v8 h-8 z M80 46 h8 v8 h-8 z M46 12 h8 v8 h-8 z M12 46 h8 v8 h-8 z"/><circle ${F} cx="50" cy="50" r="6"/>`,
   crown: `<path ${S} d="M16 70 L22 30 L38 50 L50 22 L62 50 L78 30 L84 70 Z M16 82 H84"/>`,
   crowd: `<circle ${S} stroke-width="5" cx="28" cy="40" r="9"/><circle ${S} stroke-width="5" cx="72" cy="40" r="9"/><circle ${S} stroke-width="5" cx="50" cy="32" r="11"/><path ${S} stroke-width="5" d="M12 76 C12 62 20 56 28 56 M88 76 C88 62 80 56 72 56 M30 84 C30 64 40 54 50 54 C60 54 70 64 70 84"/>`,
@@ -87,7 +88,7 @@ const ICONS = {
 
 // Each of Zach's badges, with its own picture
 export const BADGE_ICON = {
-  'it-just-means-more': 'pins', 'grand-slam': 'diamond', 'calendar-grand-slam': 'diamond',
+  'it-just-means-more': 'pins', 'grand-slam': 'diamond', 'calendar-grand-slam': 'calendarDiamond',
   'basically-a-city': 'eighty', 'subway-series': 'train', 'quadrangle-of-hate': 'quad',
   'no-place-like-home': 'house', 'planes-trains-and-automobiles': 'plane', 'first-win': 'trophy',
   'opening-day-ace': 'pennant', 'two-sport-athlete': 'twoBalls', 'split-ticket': 'dayNight',
@@ -136,7 +137,7 @@ const FRAMES = {
   medium: '<path d="M60 4 L108 18 V58 C108 88 86 106 60 114 C34 106 12 88 12 58 V18 Z"/>',
   hard: '<polygon points="60,4 108,31 108,85 60,112 12,85 12,31"/>',
   extreme: seal(16, 56, 48),
-  impossible: seal(24, 56, 50),
+  impossible: seal(24, 52, 47, 60, 62),
 };
 
 const LEAGUE_LABEL = l => {
@@ -157,8 +158,8 @@ export function badgeArt(b, { size = 96, title = true } = {}) {
     <g fill="${main}" stroke="${rim}" stroke-width="4">${frame}</g>
     <g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.6" stroke-dasharray="6 5" ${stitch}>${frame}</g>
     <path fill="rgba(255,255,255,.12)" d="M20 44 C26 20 46 10 60 10 C80 10 96 22 100 40 C86 30 34 30 20 44 Z"/>
-    ${tier === 'impossible' ? `<path fill="#fff4c2" stroke="${rim}" stroke-width="2" d="M44 10 L46 0 L53 6 L60 -2 L67 6 L74 0 L76 10 Z" transform="translate(0 4)"/>` : ''}
-    <g transform="translate(34 22) scale(.52)">${icon}</g>
+    ${tier === 'impossible' ? `<path fill="#fff4c2" stroke="${rim}" stroke-width="2.5" stroke-linejoin="round" d="M40 16 L38 2 L49 10 L60 0 L71 10 L82 2 L80 16 Z"/>` : ''}
+    <g transform="translate(31 20) scale(.58)">${icon}</g>
     <path fill="#151515" d="M16 84 H104 L98 92 L104 100 H16 L22 92 Z"/>
     <text x="60" y="96" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="10" letter-spacing="1.5" fill="#fff">${label}</text>
   </svg>`;
