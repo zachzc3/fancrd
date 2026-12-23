@@ -235,11 +235,12 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 /* Badges */
 .badge-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
 .badge { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 8px; }
-.badge__medal { width: 52px; height: 52px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--surface-2); color: var(--muted); border: 3px solid var(--line); }
-.badge--earned .badge__medal { color: #fff; border-color: #fff; background: var(--medal, var(--red)); box-shadow: 0 0 0 3px var(--medal, var(--red)); }
-.badge--easy { --medal: #2e7d4f; } .badge--medium { --medal: #2f5fa8; } .badge--hard { --medal: #8a3fb8; }
-.badge--extreme { --medal: var(--red); } .badge--impossible { --medal: #b8860b; }
-.badge--locked { opacity: .65; }
+.badge__medal { position: relative; width: 76px; height: 76px; margin: 0 auto 8px; }
+.badge__medal .badge-art { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); transition: transform .15s; }
+.badge--earned:hover .badge-art { transform: rotate(-4deg) scale(1.06); }
+.badge--locked .badge-art { filter: grayscale(1) brightness(.55); opacity: .75; }
+.badge--locked .badge__name { color: var(--muted); }
+.badge__lock { position: absolute; right: -2px; bottom: 6px; width: 24px; height: 24px; display: grid; place-items: center; font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 50%; }
 .badge__name { font-weight: 700; font-size: 13px; line-height: 1.25; }
 .badge__meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
 .badge__prog { height: 4px; background: var(--surface-2); border-radius: 2px; margin: 8px 6px 2px; overflow: hidden; }
@@ -672,3 +673,19 @@ a.recap-card:hover { border-color: var(--red); }
   .venue-banner { padding: 18px 18px 34px; }
   .venue-banner__credit { left: 18px; right: 12px; max-width: none; text-align: left; }
 }
+
+/* Badge gallery */
+.badge-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 12px 0 30px; }
+.badge-gallery__item { display: flex; flex-direction: column; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 10px 14px; color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+.badge-gallery__item:hover { border-color: var(--muted); }
+.badge-gallery__item .badge-art { filter: drop-shadow(0 5px 8px rgba(0,0,0,.4)); transition: transform .15s; }
+.badge-gallery__item:hover .badge-art { transform: rotate(-4deg) scale(1.05); }
+.badge-gallery__item b { font-size: 14px; line-height: 1.25; }
+.badge-gallery__item small { color: var(--muted); font-size: 12px; }
+.badge-gallery__item.is-earned { border-color: var(--green); }
+.badge-gallery__item.is-earned small { color: var(--green); }
+.badge-detail { text-align: center; }
+.badge-detail .badge-art { filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); margin: 4px auto 6px; display: block; }
+.badge-detail h2 { margin: 6px 0 2px; }
+.badge-detail__got { color: var(--green); font-weight: 700; }
+@media (max-width: 560px) { .badge-gallery { grid-template-columns: repeat(2, 1fr); } .badge-gallery__item .badge-art { width: 92px; height: 92px; } }

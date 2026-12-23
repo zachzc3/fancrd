@@ -13,6 +13,7 @@ import { renderSeason } from './views/season.js';
 import { renderCredits } from './views/credits.js';
 import { renderRecap } from './views/recap.js';
 import { renderRivalries } from './views/rivalries.js';
+import { renderBadges } from './views/badges.js';
 
 const app = document.getElementById('app');
 
@@ -30,6 +31,7 @@ const ROUTES = [
   [/^\/log\/season$/, renderSeason, ''],
   [/^\/credits$/, renderCredits, ''],
   [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],
+  [/^\/badges$/, renderBadges, 'passport'],
   [/^\/rivalries(?:\/(NFL|CFB|MLB|NBA))?$/, renderRivalries, 'rankings'],
 ];
 

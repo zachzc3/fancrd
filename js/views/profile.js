@@ -7,6 +7,7 @@ import { esc, stars, iconSvg, ICON_IDS, teamChip, teamLogo, openModal, closeModa
 import { fancrdCard, bindCards, CARD_FONTS } from '../components/card.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { mountVisitMap } from '../components/map.js';
+import { badgeArt } from '../components/badge-art.js';
 
 const USERNAME_COOLDOWN_DAYS = 30;
 const teamColor = p => TEAMS[p.favoriteTeams?.[0]]?.colors[0] || '#e30a0a';
@@ -14,7 +15,7 @@ const teamColor = p => TEAMS[p.favoriteTeams?.[0]]?.colors[0] || '#e30a0a';
 export function badgeTile(b) {
   const prog = b.progress && !b.earned ? `<div class="badge__prog"><i style="width:${(b.progress[0] / b.progress[1]) * 100}%"></i></div><small>${b.progress[0]}/${b.progress[1]}</small>` : '';
   return `<div class="badge ${b.earned ? 'badge--earned' : 'badge--locked'} badge--${b.difficulty.toLowerCase()}" title="${esc(b.description)}">
-    <div class="badge__medal">${b.earned ? '★' : b.pending ? '…' : '🔒'}</div>
+    <div class="badge__medal">${badgeArt(b, { size: 76 })}${b.earned ? '' : `<span class="badge__lock" aria-label="${b.pending ? 'Tracking soon' : 'Not earned yet'}">${b.pending ? '…' : '🔒'}</span>`}</div>
     <div class="badge__name">${esc(b.name)}</div>
     <div class="badge__meta">${esc(b.league)} · ${esc(b.difficulty)}</div>
     ${prog}

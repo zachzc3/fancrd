@@ -38,6 +38,7 @@ Then open http://localhost:8123/
 | `js/components/venue-card.js` | Venue card with photo, used on Home, Venues and venue pages |
 | `js/views/recap.js` | Year in review (`#/recap`, `#/recap/2025`) |
 | `js/views/rivalries.js`, `js/data/rivalries.js` | Rivalry polls (`#/rivalries`); picks are kept in the browser, vote totals are samples |
+| `js/components/badge-art.js`, `js/views/badges.js` | Fancrd's own badge artwork (SVG, drawn in code) and the badge gallery (`#/badges`) |
 | `js/views/credits.js` | Photo and data credits (`#/credits`); `#/credits?audit` shows every venue's photo as a tile |
 | `data/games/` | Game files the autofill reads, built by `scripts/build_games.py` (see below) |
 | `img/logos/` | Team logos, `<team id>.png`, 96px |
