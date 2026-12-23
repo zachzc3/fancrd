@@ -4,8 +4,8 @@
 //   1. A photo saved in the repo (js/data/venue-photos.js LOCAL_PHOTOS, built by
 //      scripts/fetch_venue_photos.py), so the site needs no outside lookups for it
 //   2. A file pinned by hand in PHOTO_FILES
-//   3. The image Wikidata marks as the venue's photo (property P18)
-//   4. The lead image of the venue's Wikipedia article (free licences only)
+//   3. The lead image of the venue's Wikipedia article (free licences only)
+//   4. The image Wikidata marks as the venue's photo (property P18)
 //   5. If the article name doesn't match, the article nearest the venue's coordinates
 // Every photo keeps its author, licence and file page so the credit line can link back to it.
 // Lookups run in the visitor's browser and are cached in localStorage for two weeks.
@@ -16,7 +16,7 @@ import { esc } from './components/ui.js';
 
 const WP = 'https://en.wikipedia.org/w/api.php';
 const WD = 'https://www.wikidata.org/w/api.php';
-const CACHE_KEY = 'fancrd.venuePhotos.v4';
+const CACHE_KEY = 'fancrd.venuePhotos.v5';
 const CACHE_DAYS = 14;
 const WIDTH = 1280;
 // Files that are rarely a photo of the venue itself
@@ -127,8 +127,9 @@ async function lookupBatch(batch) {
       } catch { /* no photo for this one */ }
     });
 
-    // 3. Wikidata's chosen image for each item (property P18), preferred over the article's lead image
-    const qids = [...new Set(Object.values(art).map(a => a.qid).filter(Boolean))];
+    // 3. Wikidata's chosen image (property P18), only where the article has no usable lead image,
+    //    so a page of venue cards doesn't make one extra request per card
+    const qids = [...new Set(Object.values(art).filter(a => !okFile(a.lead)).map(a => a.qid).filter(Boolean))];
     const p18 = {};
     await pool(qids, 4, async q => {
       try {
@@ -138,7 +139,7 @@ async function lookupBatch(batch) {
       } catch { /* fall back to the lead image */ }
     });
     for (const [id, a] of Object.entries(art)) {
-      const pick = [p18[a.qid], a.lead].find(okFile);
+      const pick = [a.lead, p18[a.qid]].find(okFile);
       if (pick) { file[id] = pick; via[id] = (a.geo ? 'geo+' : '') + (pick === p18[a.qid] ? 'wikidata' : 'lead'); }
     }
 
