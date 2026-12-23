@@ -140,6 +140,7 @@ export function renderRecap(root, yearArg) {
     stats: [[games.length, 'Games'], [venueIds.length, 'Venues'], [newVenues.length, 'First visits'], [teams.size, 'Teams seen'],
       [states.size, states.size === 1 ? 'State' : 'States'], miles != null ? [miles.toLocaleString(), 'Miles'] : [`${w}–${l}`, 'Your teams']],
     venueIds: [...newVenues, ...venueIds.filter(id => !newVenues.includes(id))],
+    newVenues,
     highlight: best ? `${TEAMS[best.away]?.short || ''} ${best.neutral ? 'vs' : '@'} ${TEAMS[best.home]?.short || ''} · ${venue(best.venue).name}` : '',
   });
   if (location.hash.includes('?card')) {

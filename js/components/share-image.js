@@ -20,7 +20,7 @@ function cover(ctx, img, x, y, w, h) {
   ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
-export async function downloadRecapImage({ name, year, stats, venueIds, highlight, preview = null }) {
+export async function downloadRecapImage({ name, year, stats, venueIds, highlight, newVenues = [], preview = null }) {
   await Promise.all([document.fonts.load('700 120px Oswald'), document.fonts.load('600 32px Inter')]).catch(() => {});
   await loadVenuePhotos(venueIds.slice(0, 4));
   const photos = (await Promise.all(venueIds.slice(0, 4).map(id => {
@@ -88,6 +88,17 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     ctx.font = '600 40px Oswald, sans-serif';
     ctx.fillText(highlight, 60, y + 52);
     y += 52;
+  }
+
+  // New stamps: the venues visited for the first time this year
+  if (newVenues.length) {
+    y += 70;
+    ctx.fillStyle = '#ff3b3b';
+    ctx.font = '600 24px Inter, sans-serif';
+    ctx.fillText(`NEW STAMPS (${newVenues.length})`, 60, y);
+    ctx.fillStyle = '#f4ecd8';
+    ctx.font = '500 32px Oswald, sans-serif';
+    wrap(ctx, newVenues.map(id => VENUE_BY_ID[id]?.name).filter(Boolean).join('  ·  '), 60, y + 48, W - 120, 44, 3);
   }
 
   // Footer: site, tag and photo credits (shortened; the full credits are on fancrd.com/#/credits)
