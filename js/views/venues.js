@@ -6,6 +6,8 @@ import { ticketStub, bindStubs, RATING_FIELDS, venueRatingFields, bindVenueRatin
 import { venueBrowser, inPlace } from '../components/venue-map.js';
 import { venueCard } from '../components/venue-card.js';
 import { hydratePhotos, venueSummary } from '../photos.js';
+import { RIVALRIES } from '../data/rivalries.js';
+import { rivalryCard, bindRivalries, rivalryVenue } from './rivalries.js';
 
 export function renderVenues(root) {
   const visited = new Set(getLogs().map(l => l.venue));
@@ -95,8 +97,16 @@ export function renderVenue(root, id) {
     <div class="stub-list">${mine.map(ticketStub).join('') || '<p class="muted">You haven’t logged this venue yet.</p>'}</div>
   </section>
   ${myRatings(v, mine)}
+  ${rivalriesHere(v)}
   ${nearby(v)}`;
   hydratePhotos(root);
+  const rv = root.querySelector('[data-rivalries]');
+  if (rv) bindRivalries(rv, rid => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = rivalryCard(RIVALRIES.find(r => r.id === rid), { compact: true });
+    rv.querySelector(`#r-${rid}`).replaceWith(tmp.firstElementChild);
+    hydratePhotos(rv);
+  });
   venueSummary(v.id).then(sum => {
     const el = root.querySelector('[data-about]');
     if (!sum || !el || !el.isConnected) return;
@@ -168,6 +178,16 @@ function rateVenue(v) {
 }
 
 // The closest other venues, current ones only: a road-trip starter
+// Rivalry polls for the teams that play here (and neutral-site rivalries held here)
+function rivalriesHere(v) {
+  const list = RIVALRIES.filter(r => rivalryVenue(r)?.id === v.id || (!v.former && (v.teams.includes(r.a) || v.teams.includes(r.b))));
+  if (!list.length) return '';
+  return `<section class="section">
+    <div class="section__head"><h2>Rivalry ${list.length > 1 ? 'polls' : 'poll'}</h2><a href="#/rivalries">All rivalries →</a></div>
+    <div class="rivalry-grid rivalry-grid--home" data-rivalries>${list.map(r => rivalryCard(r, { compact: true })).join('')}</div>
+  </section>`;
+}
+
 function nearby(v) {
   if (v.lat == null) return '';
   const visited = new Set(getLogs().map(l => l.venue));

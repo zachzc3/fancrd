@@ -3,6 +3,7 @@ import { VENUES, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { computeStats, communityRating } from '../stats.js';
 import { evaluateBadges } from '../badges-engine.js';
 import { esc, iconSvg } from '../components/ui.js';
+import { hydratePhotos } from '../photos.js';
 
 export function renderRankings(root) {
   const me = getProfile();
@@ -23,6 +24,7 @@ export function renderRankings(root) {
   <div class="rank-grid">
     ${LEAGUES.map(l => `<section class="section rank-col">
       <div class="section__head"><h2>Top ${l.name} venues</h2></div>
+      ${(([top]) => top ? `<a class="rank-hero" href="#/venue/${top.v.id}" data-photo="${top.v.id}" style="--c1:${TEAMS[top.v.teams[0]]?.colors[0] || '#333'};--c2:${TEAMS[top.v.teams[0]]?.colors[1] || '#111'}"><span>No. 1 · ${esc(top.v.name)}</span></a>` : '')(topBy(l.id))}
       <ol class="rank-list">${topBy(l.id).map(({ v, r }, i) => `<li><span class="rank">${i + 1}</span>
         <a href="#/venue/${v.id}">${esc(v.name)}</a><span class="rank-score">${r.avg.toFixed(1)}</span></li>`).join('')}</ol>
     </section>`).join('')}
@@ -33,4 +35,5 @@ export function renderRankings(root) {
         <a href="${f.isMe ? '#/profile' : '#/u/' + f.username}">${esc(f.displayName)}</a><span class="rank-score">${f.stats.venues}</span></li>`).join('')}</ol>
     </section>
   </div>`;
+  hydratePhotos(root);
 }
