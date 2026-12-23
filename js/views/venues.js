@@ -5,7 +5,7 @@ import { esc, stars, teamChip, fmtDate, openModal, closeModal, bindStars, toast 
 import { ticketStub, bindStubs, RATING_FIELDS, venueRatingFields, bindVenueRating, missingOverall, MISSING_OVERALL } from '../components/stub.js';
 import { venueBrowser, inPlace } from '../components/venue-map.js';
 import { venueCard } from '../components/venue-card.js';
-import { hydratePhotos } from '../photos.js';
+import { hydratePhotos, venueSummary } from '../photos.js';
 
 export function renderVenues(root) {
   const visited = new Set(getLogs().map(l => l.venue));
@@ -89,6 +89,7 @@ export function renderVenue(root, id) {
       <div class="ratings">${RATING_FIELDS.map(([k, label], i) => `<div class="rating-row"><span>${label}</span>${stars(cat(k, i))}</div>`).join('')}</div>
     </div>
   </section>
+  <section class="venue-about" data-about hidden></section>
   <section class="section">
     <div class="section__head"><h2>Your visits</h2><span class="muted">${mine.length}</span></div>
     <div class="stub-list">${mine.map(ticketStub).join('') || '<p class="muted">You haven’t logged this venue yet.</p>'}</div>
@@ -96,6 +97,12 @@ export function renderVenue(root, id) {
   ${myRatings(v, mine)}
   ${nearby(v)}`;
   hydratePhotos(root);
+  venueSummary(v.id).then(sum => {
+    const el = root.querySelector('[data-about]');
+    if (!sum || !el || !el.isConnected) return;
+    el.innerHTML = `<p>${esc(sum.text)}</p><p class="muted small">From <a href="${esc(sum.url)}" target="_blank" rel="noopener">Wikipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
+    el.hidden = false;
+  });
   bindStubs(root, lid => getLogs().find(l => l.id === lid));
   root.querySelector('[data-rate]')?.addEventListener('click', () => rateVenue(v));
   root.querySelectorAll('[data-unrate]').forEach(b => b.addEventListener('click', async () => {

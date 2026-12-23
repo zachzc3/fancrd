@@ -615,3 +615,8 @@ a.recap-card:hover { border-color: var(--red); }
 .recap-promo__text h2 { font-size: 30px; text-transform: uppercase; margin: 0; }
 .near-me .venue-grid:empty { display: none; }
 @media (max-width: 860px) { .recap-promo { grid-template-columns: 1fr; } .recap-promo__photos { min-height: 140px; } }
+.hero__credit { position: absolute; left: 0; right: 0; bottom: -34px; margin: 0; text-align: center; font-size: 11px; color: var(--muted); }
+.hero__credit a { color: inherit; }
+.venue-about { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; padding: 16px 20px; margin: 0 0 28px; max-width: 860px; }
+.venue-about p { margin: 0 0 6px; color: #dcdcdc; }
+.venue-about .small a { color: var(--muted); }

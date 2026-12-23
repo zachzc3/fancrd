@@ -6,7 +6,7 @@ import { esc, stars, iconSvg, teamChip } from '../components/ui.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { waitlistForm, bindWaitlist } from '../components/waitlist.js';
 import { venueCard } from '../components/venue-card.js';
-import { hydratePhotos } from '../photos.js';
+import { hydratePhotos, loadVenuePhotos, photoCredit } from '../photos.js';
 
 // Venues on the hero's fan cards
 const HERO_VENUES = ['wrigley', 'lambeau', 'rose-bowl'];
@@ -56,8 +56,9 @@ export function renderHome(root) {
           <img class="photo-card__logo" src="logo.png" alt="">
         </a>
         <a class="photo-card__name" href="#/venue/${v.id}">${esc(v.name)}</a>
-        <div class="photo-card__meta"><span>${esc(v.city)}, ${esc(v.state)}</span><span data-credit="short"></span></div>
+        <div class="photo-card__meta"><span>${esc(v.city)}, ${esc(v.state)}</span></div>
       </div>`).join('')}
+      <p class="hero__credit" data-hero-credit></p>
     </div>
   </section>
 
@@ -111,6 +112,12 @@ export function renderHome(root) {
   bindWaitlist(root);
   hydratePhotos(root);
   bindNearMe(root);
+  // One credit line under the hand of cards (the cards overlap, so per-card credits would hide)
+  loadVenuePhotos(HERO_VENUES).then(found => {
+    const el = root.querySelector('[data-hero-credit]');
+    const list = HERO_VENUES.map(id => found[id] && `${esc(VENUE_BY_ID[id].name)}: ${photoCredit(found[id], { short: true }).replace('>Photo: ', '>')}`).filter(Boolean);
+    if (el && list.length) el.innerHTML = `Photos via Wikimedia Commons · ${list.join(' · ')}`;
+  });
 }
 
 // "Venues near you": asks for the browser's location only when the button is pressed and keeps

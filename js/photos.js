@@ -16,7 +16,7 @@ import { esc } from './components/ui.js';
 
 const WP = 'https://en.wikipedia.org/w/api.php';
 const SPARQL = 'https://query.wikidata.org/sparql';
-const CACHE_KEY = 'fancrd.venuePhotos.v2';
+const CACHE_KEY = 'fancrd.venuePhotos.v3';
 const CACHE_DAYS = 14;
 const WIDTH = 1280;
 // Files that are rarely a photo of the venue itself
@@ -67,8 +67,9 @@ export function loadVenuePhotos(ids) {
 async function lookup(venues) {
   for (const batch of chunks(venues, 40)) {
     const file = {};   // venue id -> Commons file name
+    const via = {};    // venue id -> where the pick came from (for #/credits?audit)
     const pinned = batch.filter(v => PHOTO_FILES[v.id]);
-    pinned.forEach(v => { file[v.id] = PHOTO_FILES[v.id]; });
+    pinned.forEach(v => { file[v.id] = PHOTO_FILES[v.id]; via[v.id] = 'pin'; });
     const rest = batch.filter(v => !PHOTO_FILES[v.id]);
 
     // 1. Wikipedia: article, its Wikidata item and its lead image
@@ -89,7 +90,7 @@ async function lookup(venues) {
       for (const v of rest) {
         const p = pages[follow(titleOf(v))];
         if (!p || p.missing || p.pageprops?.disambiguation !== undefined) missed.push(v);
-        else art[v.id] = { qid: p.pageprops?.wikibase_item, lead: p.pageimage };
+        else art[v.id] = { qid: p.pageprops?.wikibase_item, lead: p.pageimage, title: p.title };
       }
     }
 
@@ -106,7 +107,7 @@ async function lookup(venues) {
           .filter(p => venueish.test(p.title))
           .map(p => ({ p, score: words.filter(w => p.title.toLowerCase().includes(w)).length * 10 - (p.index || 0) }))
           .sort((a, b) => b.score - a.score)[0];
-        if (best) art[v.id] = { qid: best.p.pageprops?.wikibase_item, lead: best.p.pageimage };
+        if (best) art[v.id] = { qid: best.p.pageprops?.wikibase_item, lead: best.p.pageimage, title: best.p.title, geo: true };
       } catch { /* no photo for this one */ }
     }));
 
@@ -126,7 +127,7 @@ async function lookup(venues) {
     }
     for (const [id, a] of Object.entries(art)) {
       const pick = [p18[a.qid], a.lead].find(okFile);
-      if (pick) file[id] = pick;
+      if (pick) { file[id] = pick; via[id] = (a.geo ? 'geo+' : '') + (pick === p18[a.qid] ? 'wikidata' : 'lead'); }
     }
 
     // 4. Size, author and licence of each chosen file
@@ -160,9 +161,32 @@ async function lookup(venues) {
       }
     }
     const now = Date.now();
-    for (const v of batch) cache[v.id] = { t: now, p: info[(file[v.id] || '').replace(/ /g, '_')] || null };
+    for (const v of batch) {
+      const p = info[(file[v.id] || '').replace(/ /g, '_')];
+      cache[v.id] = { t: now, p: p ? { ...p, via: via[v.id] } : null, article: art[v.id]?.title || null };
+    }
     save();
   }
+}
+
+// A few sentences about the venue from the start of its Wikipedia article (CC BY-SA), cached
+// with the photo. Resolves { text, url } or null.
+export async function venueSummary(id) {
+  const v = VENUE_BY_ID[id];
+  if (!v) return null;
+  await loadVenuePhotos([v.id]);
+  const e = cache[v.id];
+  if (e && 'summary' in e) return e.summary;
+  const title = e?.article || (PHOTO_FILES[v.id] ? titleOf(v) : null);
+  if (!title) return null;
+  try {
+    const data = await api(WP, { action: 'query', redirects: '1', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', titles: title });
+    const page = data.query?.pages?.[0];
+    const text = (page?.extract || '').replace(/\s*\([^)]*\)/, '').trim();
+    const summary = text && !page.missing ? { text, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}` } : null;
+    if (e) { e.summary = summary; save(); }
+    return summary;
+  } catch { return null; }
 }
 
 // Credit line for a photo: author, licence and a link to the file page

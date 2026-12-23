@@ -41,7 +41,7 @@ export function renderCredits(root) {
     if (audit) {
       list.className = 'audit-grid';
       list.innerHTML = venues.map(v => { const p = venuePhoto(v.id);
-        return `<li class="${p ? '' : 'none'}" style="${p ? `background-image:url(&quot;${esc(p.src)}&quot;)` : ''}"><span>${esc(v.id)}</span></li>`; }).join('');
+        return `<li class="${p ? '' : 'none'}" style="${p ? `background-image:url(&quot;${esc(p.src)}&quot;)` : ''}"><span>${esc(v.id)}${p?.via ? ` · ${p.via}` : ''}</span></li>`; }).join('');
       count.textContent = `${venues.filter(v => venuePhoto(v.id)).length} of ${venues.length}`;
       return;
     }
