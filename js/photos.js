@@ -27,9 +27,14 @@ try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch { cac
 const fresh = e => e && Date.now() - e.t < CACHE_DAYS * 864e5;
 const save = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* storage full or blocked */ } };
 
-const api = async (url, params) => {
-  const q = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params });
-  const res = await fetch(`${url}?${q}`, { headers: { 'Api-User-Agent': 'Fancrd/1.0 (https://fancrd.com)' } });
+// POST, so a batch of long file names can't make the address too long for the server
+const api = async (url, params, tries = 3) => {
+  const body = new URLSearchParams({ format: 'json', formatversion: '2', ...params });
+  const res = await fetch(`${url}?origin=*`, { method: 'POST', body, headers: { 'Api-User-Agent': 'Fancrd/1.0 (https://fancrd.com)' } });
+  if ((res.status === 429 || res.status >= 500) && tries > 1) {
+    await new Promise(r => setTimeout(r, 1500));
+    return api(url, params, tries - 1);
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 };
@@ -71,6 +76,12 @@ export function loadVenuePhotos(ids) {
 
 async function lookup(venues) {
   for (const batch of chunks(venues, 40)) {
+    try { await lookupBatch(batch); } catch (e) { console.warn('Venue photo lookup failed', e); }
+  }
+}
+
+async function lookupBatch(batch) {
+  {
     const file = {};   // venue id -> Commons file name
     const via = {};    // venue id -> where the pick came from (for #/credits?audit)
     const pinned = batch.filter(v => PHOTO_FILES[v.id]);
@@ -134,7 +145,7 @@ async function lookup(venues) {
     // 4. Size, author and licence of each chosen file
     const files = [...new Set(Object.values(file))];
     const info = {};
-    for (const group of chunks(files, 40)) {
+    for (const group of chunks(files, 25)) {
       const data = await api(WP, {
         action: 'query', prop: 'imageinfo', iiprop: 'url|extmetadata|size', iiurlwidth: String(WIDTH),
         iiextmetadatafilter: 'Artist|Credit|LicenseShortName|LicenseUrl|UsageTerms|NonFree',
