@@ -6,6 +6,7 @@ import { evaluateBadges } from '../badges-engine.js';
 import { esc, stars, teamChip, fmtDate, toast } from '../components/ui.js';
 import { hydratePhotos } from '../photos.js';
 import { badgeTile } from './profile.js';
+import { downloadRecapImage } from '../components/share-image.js';
 
 // "KC 27–0 · " with the winner first, or nothing when the score wasn't logged
 const finalScore = g => {
@@ -128,11 +129,28 @@ export function renderRecap(root, yearArg) {
   </section>` : ''}
 
   <div class="recap-share">
-    <button type="button" class="btn btn--primary" data-share>Share my ${year}</button>
+    <button type="button" class="btn btn--primary" data-image>Download my ${year} card</button>
+    <button type="button" class="btn btn--ghost" data-share>Share a link</button>
     <a class="btn btn--ghost" href="#/log">Log another game</a>
   </div>`;
 
   hydratePhotos(root);
+  root.querySelector('[data-image]').addEventListener('click', async e => {
+    e.target.disabled = true;
+    const label = e.target.textContent;
+    e.target.textContent = 'Making your card…';
+    try {
+      await downloadRecapImage({
+        name: me.displayName, year,
+        stats: [[games.length, 'Games'], [venueIds.length, 'Venues'], [newVenues.length, 'First visits'], [teams.size, 'Teams seen'],
+          [states.size, states.size === 1 ? 'State' : 'States'], miles != null ? [miles.toLocaleString(), 'Miles'] : [`${w}–${l}`, 'Your teams']],
+        venueIds: [...newVenues, ...venueIds.filter(id => !newVenues.includes(id))],
+        highlight: best ? `${TEAMS[best.away]?.short || ''} ${best.neutral ? 'vs' : '@'} ${TEAMS[best.home]?.short || ''} · ${venue(best.venue).name}` : '',
+      });
+    } catch { toast('Couldn’t make the image. Please try again.'); }
+    e.target.disabled = false;
+    e.target.textContent = label;
+  });
   root.querySelector('[data-share]').addEventListener('click', async () => {
     const text = `My ${year} on Fancrd: ${games.length} games, ${venueIds.length} venues${newVenues.length ? `, ${newVenues.length} new` : ''}${w + l ? `, my teams went ${w}–${l}` : ''}. #FancrdIt`;
     const url = 'https://fancrd.com/';
