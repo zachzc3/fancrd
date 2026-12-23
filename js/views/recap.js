@@ -7,6 +7,13 @@ import { esc, stars, teamChip, fmtDate, toast } from '../components/ui.js';
 import { hydratePhotos } from '../photos.js';
 import { badgeTile } from './profile.js';
 
+// "KC 27–0 · " with the winner first, or nothing when the score wasn't logged
+const finalScore = g => {
+  if (g.homeScore == null || g.awayScore == null) return '';
+  const [w, hi, lo] = g.homeScore >= g.awayScore ? [g.home, g.homeScore, g.awayScore] : [g.away, g.awayScore, g.homeScore];
+  return `${esc(TEAMS[w]?.short || '')} ${hi}–${lo} · `;
+};
+
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export function renderRecap(root, yearArg) {
@@ -95,7 +102,7 @@ export function renderRecap(root, yearArg) {
       <div class="recap-card__photo" data-photo="${best.venue}"></div>
       <div class="recap-card__body"><span class="eyebrow">Game of the year</span>
         <h2>${teamChip(best.away, { size: 'sm' })} ${esc(team(best.away)?.short || '')} ${best.neutral ? 'vs' : '@'} ${esc(team(best.home)?.short || '')} ${teamChip(best.home, { size: 'sm' })}</h2>
-        <p>${best.awayScore ?? ''}${best.awayScore != null ? '–' : ''}${best.homeScore ?? ''} · ${esc(venue(best.venue).name)} · ${fmtDate(best.date)}</p>
+        <p>${finalScore(best)}${esc(venue(best.venue).name)} · ${fmtDate(best.date)}</p>
         ${stars(best.gameRating)}${best.notes ? `<p class="muted">“${esc(best.notes)}”</p>` : ''}</div></a>` : ''}
     ${busiest ? `<div class="recap-card"><span class="eyebrow">Busiest month</span><h2>${MONTHS[busiest[0]]}</h2><p class="muted">${busiest[1]} ${busiest[1] === 1 ? 'trip' : 'trips'}</p></div>` : ''}
     ${farthest ? `<a class="recap-card" href="#/venue/${farthest.id}"><span class="eyebrow">Longest trip</span><h2>${esc(farthest.city)}</h2><p class="muted">${esc(farthest.name)} · ${Math.round(milesBetween(me.home, farthest)).toLocaleString()} mi from home</p></a>` : ''}

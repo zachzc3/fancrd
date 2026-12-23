@@ -606,3 +606,12 @@ a.recap-card:hover { border-color: var(--red); }
   .recap-card--wide { grid-column: auto; grid-row: auto; }
   .recap-hero__text { padding: 22px; }
 }
+
+/* Home: year-in-review promo */
+.recap-promo { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; text-decoration: none; background: var(--surface); margin: 10px 0 34px; transition: border-color .15s; }
+.recap-promo:hover { border-color: var(--red); }
+.recap-promo__photos { display: grid; grid-template-columns: repeat(3, 1fr); min-height: 200px; }
+.recap-promo__text { padding: 24px 28px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; }
+.recap-promo__text h2 { font-size: 30px; text-transform: uppercase; margin: 0; }
+.near-me .venue-grid:empty { display: none; }
+@media (max-width: 860px) { .recap-promo { grid-template-columns: 1fr; } .recap-promo__photos { min-height: 140px; } }
