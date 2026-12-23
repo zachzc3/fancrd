@@ -35,6 +35,19 @@ export function renderCredits(root) {
   const list = root.querySelector('[data-list]');
   const count = root.querySelector('[data-count]');
   const venues = VENUES.filter(v => !v.more || v.former).concat(VENUES.filter(v => v.more && !v.former));
+  // #/credits?manifest prints every photo found as JSON, for saving into js/data/venue-photos.js
+  if (location.hash.includes('manifest')) {
+    const pre = document.createElement('pre');
+    pre.className = 'small';
+    root.replaceChildren(pre);
+    (async () => {
+      for (let i = 0; i < venues.length; i += 80) await loadVenuePhotos(venues.slice(i, i + 80).map(v => v.id));
+      const rows = venues.map(v => [v.id, venuePhoto(v.id)]).filter(([, p]) => p).map(([id, p]) => [id, p.src, p.author, p.license]);
+      const none = venues.filter(v => !venuePhoto(v.id)).map(v => v.id);
+      pre.textContent = 'MANIFEST ' + JSON.stringify({ rows, none }) + ' END';
+    })();
+    return;
+  }
   // #/credits?audit shows every venue as a small tile, missing photos in red, for checking picks
   const audit = location.hash.includes('audit');
   const draw = () => {
