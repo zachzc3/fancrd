@@ -620,3 +620,15 @@ a.recap-card:hover { border-color: var(--red); }
 .venue-about { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; padding: 16px 20px; margin: 0 0 28px; max-width: 860px; }
 .venue-about p { margin: 0 0 6px; color: #dcdcdc; }
 .venue-about .small a { color: var(--muted); }
+@media (max-width: 560px) {
+  .venue-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .venue-card__body { padding: 8px 10px 10px; }
+  .venue-card h3 { font-size: 14px; }
+  .venue-card .muted { font-size: 12px; }
+  .venue-card__rating { font-size: 12px; gap: 4px; }
+  .venue-card__rating .star { font-size: 11px; }
+  .venue-card__photo .team-chip.has-logo { width: 30px; height: 30px; min-width: 30px; padding: 3px; }
+  .hero__cards { max-width: 300px; margin-bottom: 44px; }
+  .stamp-grid { grid-template-columns: 1fr 1fr; }
+  .recap-stats { grid-template-columns: 1fr 1fr; }
+}
