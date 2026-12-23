@@ -46,7 +46,7 @@ export function renderPassport(root) {
       <select data-f="league" aria-label="League"><option value="all">Any league</option>${[...new Set(badges.map(b => b.league))].map(l => `<option>${esc(l)}</option>`).join('')}</select>
       <select data-f="difficulty" aria-label="Difficulty"><option value="all">Any difficulty</option>${DIFFICULTY_ORDER.map(d => `<option>${d}</option>`).join('')}</select>
     </div>
-    <p class="muted small">Tap into the <a href="#/badges">badge gallery</a> to see every design in full colour.</p>
+    <p class="muted small">Open the <a href="#/badges">badge gallery</a> to see every design in full colour.</p>
     <div class="badge-grid" id="badge-grid"></div>
   </section>
 
