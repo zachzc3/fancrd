@@ -15,8 +15,8 @@ import { WIKI_TITLES, PHOTO_FILES, NO_PHOTO, LOCAL_PHOTOS } from './data/venue-p
 import { esc } from './components/ui.js';
 
 const WP = 'https://en.wikipedia.org/w/api.php';
-const SPARQL = 'https://query.wikidata.org/sparql';
-const CACHE_KEY = 'fancrd.venuePhotos.v3';
+const WD = 'https://www.wikidata.org/w/api.php';
+const CACHE_KEY = 'fancrd.venuePhotos.v4';
 const CACHE_DAYS = 14;
 const WIDTH = 1280;
 // Files that are rarely a photo of the venue itself
@@ -32,6 +32,11 @@ const api = async (url, params) => {
   const res = await fetch(`${url}?${q}`, { headers: { 'Api-User-Agent': 'Fancrd/1.0 (https://fancrd.com)' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
+};
+// Runs fn over items, at most n at a time
+const pool = async (items, n, fn) => {
+  const queue = [...items];
+  await Promise.all(Array.from({ length: Math.min(n, queue.length) }, async () => { while (queue.length) await fn(queue.shift()); }));
 };
 const chunks = (xs, n) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
 const titleOf = v => WIKI_TITLES[v.id] || v.name;
@@ -111,20 +116,16 @@ async function lookup(venues) {
       } catch { /* no photo for this one */ }
     }));
 
-    // 3. Wikidata's chosen image for each item, preferred over the article's lead image
+    // 3. Wikidata's chosen image for each item (property P18), preferred over the article's lead image
     const qids = [...new Set(Object.values(art).map(a => a.qid).filter(Boolean))];
     const p18 = {};
-    if (qids.length) {
+    await pool(qids, 6, async q => {
       try {
-        const query = `SELECT ?item ?img WHERE { VALUES ?item { ${qids.map(q => 'wd:' + q).join(' ')} } ?item wdt:P18 ?img }`;
-        const res = await fetch(`${SPARQL}?${new URLSearchParams({ query, format: 'json' })}`, { headers: { Accept: 'application/sparql-results+json' } });
-        const json = await res.json();
-        for (const b of json.results.bindings) {
-          const q = b.item.value.split('/').pop();
-          p18[q] ||= decodeURIComponent(b.img.value.split('/').pop()).replace(/ /g, '_');
-        }
-      } catch { /* fall back to lead images */ }
-    }
+        const data = await api(WD, { action: 'wbgetclaims', entity: q, property: 'P18' });
+        const f = data.claims?.P18?.find(c => c.rank !== 'deprecated')?.mainsnak?.datavalue?.value;
+        if (f) p18[q] = f.replace(/ /g, '_');
+      } catch { /* fall back to the lead image */ }
+    });
     for (const [id, a] of Object.entries(art)) {
       const pick = [p18[a.qid], a.lead].find(okFile);
       if (pick) { file[id] = pick; via[id] = (a.geo ? 'geo+' : '') + (pick === p18[a.qid] ? 'wikidata' : 'lead'); }
