@@ -20,7 +20,7 @@ function cover(ctx, img, x, y, w, h) {
   ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
 
-export async function downloadRecapImage({ name, year, stats, venueIds, highlight }) {
+export async function downloadRecapImage({ name, year, stats, venueIds, highlight, preview = null }) {
   await Promise.all([document.fonts.load('700 120px Oswald'), document.fonts.load('600 32px Inter')]).catch(() => {});
   await loadVenuePhotos(venueIds.slice(0, 4));
   const photos = (await Promise.all(venueIds.slice(0, 4).map(id => {
@@ -105,6 +105,8 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     wrap(ctx, credit, 60, H - 50, W - 120, 22, 2);
   }
 
+  // Draw into the page instead of downloading (used to check the design: #/recap?card)
+  if (preview) { c.style.width = '100%'; preview.replaceChildren(c); return; }
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   if (!blob) throw new Error('Could not make the image');
   const file = new File([blob], `fancrd-${year}.png`, { type: 'image/png' });

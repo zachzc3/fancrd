@@ -633,3 +633,4 @@ a.recap-card:hover { border-color: var(--red); }
   .recap-stats { grid-template-columns: 1fr 1fr; }
 }
 .team-chip.has-logo.dark-tile { background: #1d1d1d; }
+.card-preview { max-width: 420px; margin: 0 auto 20px; }

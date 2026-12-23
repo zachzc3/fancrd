@@ -135,18 +135,25 @@ export function renderRecap(root, yearArg) {
   </div>`;
 
   hydratePhotos(root);
+  const cardArgs = () => ({
+    name: me.displayName, year,
+    stats: [[games.length, 'Games'], [venueIds.length, 'Venues'], [newVenues.length, 'First visits'], [teams.size, 'Teams seen'],
+      [states.size, states.size === 1 ? 'State' : 'States'], miles != null ? [miles.toLocaleString(), 'Miles'] : [`${w}–${l}`, 'Your teams']],
+    venueIds: [...newVenues, ...venueIds.filter(id => !newVenues.includes(id))],
+    highlight: best ? `${TEAMS[best.away]?.short || ''} ${best.neutral ? 'vs' : '@'} ${TEAMS[best.home]?.short || ''} · ${venue(best.venue).name}` : '',
+  });
+  if (location.hash.includes('?card')) {
+    const box = document.createElement('div');
+    box.className = 'card-preview';
+    root.prepend(box);
+    downloadRecapImage({ ...cardArgs(), preview: box });
+  }
   root.querySelector('[data-image]').addEventListener('click', async e => {
     e.target.disabled = true;
     const label = e.target.textContent;
     e.target.textContent = 'Making your card…';
     try {
-      await downloadRecapImage({
-        name: me.displayName, year,
-        stats: [[games.length, 'Games'], [venueIds.length, 'Venues'], [newVenues.length, 'First visits'], [teams.size, 'Teams seen'],
-          [states.size, states.size === 1 ? 'State' : 'States'], miles != null ? [miles.toLocaleString(), 'Miles'] : [`${w}–${l}`, 'Your teams']],
-        venueIds: [...newVenues, ...venueIds.filter(id => !newVenues.includes(id))],
-        highlight: best ? `${TEAMS[best.away]?.short || ''} ${best.neutral ? 'vs' : '@'} ${TEAMS[best.home]?.short || ''} · ${venue(best.venue).name}` : '',
-      });
+      await downloadRecapImage(cardArgs());
     } catch { toast('Couldn’t make the image. Please try again.'); }
     e.target.disabled = false;
     e.target.textContent = label;
