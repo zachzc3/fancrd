@@ -1,13 +1,15 @@
 import { getLogs, getVenueRatings, addVenueRating, removeVenueRating, isSignedIn } from '../store.js';
-import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
+import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues, milesBetween } from '../data/venues.js';
 import { communityRating } from '../stats.js';
 import { esc, stars, teamChip, fmtDate, openModal, closeModal, bindStars, toast } from '../components/ui.js';
 import { ticketStub, bindStubs, RATING_FIELDS, venueRatingFields, bindVenueRating, missingOverall, MISSING_OVERALL } from '../components/stub.js';
 import { venueBrowser, inPlace } from '../components/venue-map.js';
+import { venueCard } from '../components/venue-card.js';
+import { hydratePhotos } from '../photos.js';
 
 export function renderVenues(root) {
   const visited = new Set(getLogs().map(l => l.venue));
-  const state = { league: 'all', q: '', sort: 'rating', show: 'all', place: { state: null, city: null } };
+  const state = { league: 'all', q: '', sort: 'rating', show: 'all', place: { state: null, city: null }, limit: 48 };
 
   root.innerHTML = `
   <section class="page-head">
@@ -22,11 +24,14 @@ export function renderVenues(root) {
     <select data-k="sort" aria-label="Sort"><option value="rating">Top rated</option><option value="capacity">Biggest</option><option value="name">A–Z</option></select>
   </div>
   <p class="muted small" data-note>Showing featured venues. Pick a state or search to see all of them.</p>
-  <div class="venue-grid" id="venue-grid"></div>`;
+  <div class="venue-grid" id="venue-grid"></div>
+  <div class="center"><button type="button" class="btn btn--ghost" data-more hidden>Show more</button></div>`;
 
   const grid = root.querySelector('#venue-grid');
   const note = root.querySelector('[data-note]');
-  venueBrowser(root.querySelector('[data-browser]'), { onChange: p => { state.place = p; draw(); } });
+  const more = root.querySelector('[data-more]');
+  more.addEventListener('click', () => { state.limit += 48; draw(); });
+  venueBrowser(root.querySelector('[data-browser]'), { onChange: p => { state.place = p; state.limit = 48; draw(); } });
   const draw = () => {
     const q = state.q.toLowerCase();
     // Until a state or a search narrows it down, show the featured venues rather than all of them
@@ -40,18 +45,15 @@ export function renderVenues(root) {
       .sort((a, b) => state.sort === 'name' ? a.name.localeCompare(b.name)
         : state.sort === 'capacity' ? (b.capacity || 0) - (a.capacity || 0)
         : communityRating(b.id).avg - communityRating(a.id).avg);
-    grid.innerHTML = list.map(v => {
-      const r = communityRating(v.id);
-      return `<a class="venue-card ${visited.has(v.id) ? 'venue-card--visited' : ''}" href="#/venue/${v.id}">
-        <div class="venue-card__teams">${v.teams.map(t => teamChip(t)).join('')}${visited.has(v.id) ? '<span class="visited-tag">Visited</span>' : ''}</div>
-        <h3>${esc(v.name)}</h3>
-        <div class="muted">${esc(v.city)}, ${esc(v.state)}${v.capacity ? ` · ${v.capacity.toLocaleString()}` : ''}</div>
-        <div class="venue-card__rating">${stars(r.avg)} <span>${r.avg.toFixed(1)}</span> <small class="muted">(${r.reviews})</small></div>
-      </a>`;
-    }).join('') || '<p class="muted">No venues match.</p>';
+    // Draw in pages so a whole state's list doesn't fetch hundreds of photos at once
+    const shown = list.slice(0, state.limit);
+    grid.innerHTML = shown.map(v => venueCard(v, { visited: visited.has(v.id) })).join('') || '<p class="muted">No venues match.</p>';
+    more.hidden = list.length <= state.limit;
+    more.textContent = `Show more (${(list.length - state.limit).toLocaleString()} left)`;
+    hydratePhotos(grid);
     note.hidden = !!narrowed;
   };
-  root.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => { state[el.dataset.k] = el.value; draw(); }));
+  root.querySelectorAll('[data-k]').forEach(el => el.addEventListener('input', () => { state[el.dataset.k] = el.value; state.limit = 48; draw(); }));
   draw();
 }
 
@@ -64,10 +66,15 @@ export function renderVenue(root, id) {
   const cat = (k, i) => Math.max(1, Math.min(5, r.avg + ((k.length + i) % 3 - 1) * 0.4));
 
   root.innerHTML = `
-  <section class="venue-hero">
-    <div>
+  <section class="venue-banner" data-photo="${v.id}" style="--c1:${TEAMS[v.teams[0]]?.colors[0] || '#3a3a3a'};--c2:${TEAMS[v.teams[0]]?.colors[1] || '#1d1d1d'}">
+    <div class="venue-banner__text">
       <div class="eyebrow">${venueLeagues(v).join(' · ')}${v.former ? ' · Former home' : ''}</div>
       <h1>${esc(v.name)}</h1>
+    </div>
+    <div class="venue-banner__credit" data-credit></div>
+  </section>
+  <section class="venue-hero">
+    <div>
       <p class="muted">${[`${esc(v.city)}, ${esc(v.state)}`, v.capacity && `Capacity ${v.capacity.toLocaleString()}`,
         v.surface && (v.surface === 'turf' ? 'Artificial turf' : 'Natural grass')].filter(Boolean).join(' · ')}</p>
       <div class="fav-teams">${v.teams.map(t => `${teamChip(t)} <span class="team-name">${esc(TEAMS[t].name)}</span>`).join('')}</div>
@@ -86,7 +93,9 @@ export function renderVenue(root, id) {
     <div class="section__head"><h2>Your visits</h2><span class="muted">${mine.length}</span></div>
     <div class="stub-list">${mine.map(ticketStub).join('') || '<p class="muted">You haven’t logged this venue yet.</p>'}</div>
   </section>
-  ${myRatings(v, mine)}`;
+  ${myRatings(v, mine)}
+  ${nearby(v)}`;
+  hydratePhotos(root);
   bindStubs(root, lid => getLogs().find(l => l.id === lid));
   root.querySelector('[data-rate]')?.addEventListener('click', () => rateVenue(v));
   root.querySelectorAll('[data-unrate]').forEach(b => b.addEventListener('click', async () => {
@@ -149,4 +158,18 @@ function rateVenue(v) {
       });
     },
   });
+}
+
+// The closest other venues, current ones only: a road-trip starter
+function nearby(v) {
+  if (v.lat == null) return '';
+  const visited = new Set(getLogs().map(l => l.venue));
+  const list = VENUES.filter(x => x.id !== v.id && x.name !== v.name && !x.former && x.lat != null)
+    .map(x => ({ x, mi: milesBetween(v, x) }))
+    .sort((a, b) => a.mi - b.mi).slice(0, 4);
+  if (!list.length) return '';
+  return `<section class="section">
+    <div class="section__head"><h2>Nearby venues</h2><span class="muted">Make a road trip of it</span></div>
+    <div class="venue-grid">${list.map(({ x, mi }) => venueCard(x, { visited: visited.has(x.id), extra: ` · ${mi < 1 ? 'next door' : Math.round(mi).toLocaleString() + ' mi'}` })).join('')}</div>
+  </section>`;
 }

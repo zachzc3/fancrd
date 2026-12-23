@@ -1,0 +1,202 @@
+// Real venue photos from Wikipedia and Wikimedia Commons, freely licensed only, with credits.
+//
+// Order for each venue:
+//   1. A photo saved in the repo (js/data/venue-photos.js LOCAL_PHOTOS, built by
+//      scripts/fetch_venue_photos.py), so the site needs no outside lookups for it
+//   2. A file pinned by hand in PHOTO_FILES
+//   3. The image Wikidata marks as the venue's photo (property P18)
+//   4. The lead image of the venue's Wikipedia article (free licences only)
+//   5. If the article name doesn't match, the article nearest the venue's coordinates
+// Every photo keeps its author, licence and file page so the credit line can link back to it.
+// Lookups run in the visitor's browser and are cached in localStorage for two weeks.
+
+import { VENUE_BY_ID, VENUES } from './data/venues.js';
+import { WIKI_TITLES, PHOTO_FILES, NO_PHOTO, LOCAL_PHOTOS } from './data/venue-photos.js';
+import { esc } from './components/ui.js';
+
+const WP = 'https://en.wikipedia.org/w/api.php';
+const SPARQL = 'https://query.wikidata.org/sparql';
+const CACHE_KEY = 'fancrd.venuePhotos.v1';
+const CACHE_DAYS = 14;
+const WIDTH = 1280;
+// Files that are rarely a photo of the venue itself
+const NOT_A_PHOTO = /\.(svg|gif|tiff?)$|logo|wordmark|seal|locator|location|map\b|_map|diagram|seating|plan\b|chart|ticket|flag_of|coat_of_arms|signature/i;
+
+let cache = {};
+try { cache = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); } catch { cache = {}; }
+const fresh = e => e && Date.now() - e.t < CACHE_DAYS * 864e5;
+const save = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch { /* storage full or blocked */ } };
+
+const api = async (url, params) => {
+  const q = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', ...params });
+  const res = await fetch(`${url}?${q}`, { headers: { 'Api-User-Agent': 'Fancrd/1.0 (https://fancrd.com)' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
+const chunks = (xs, n) => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n));
+const titleOf = v => WIKI_TITLES[v.id] || v.name;
+const stripHtml = html => {
+  const d = document.createElement('div');
+  d.innerHTML = html || '';
+  return d.textContent.replace(/\s+/g, ' ').trim();
+};
+const okFile = f => f && !NOT_A_PHOTO.test(f);
+
+// Synchronous: the photo if it is already known, else null
+export function venuePhoto(id) {
+  const v = VENUE_BY_ID[id];
+  if (!v) return null;
+  if (LOCAL_PHOTOS[v.id]) return LOCAL_PHOTOS[v.id];
+  return fresh(cache[v.id]) ? cache[v.id].p : null;
+}
+
+const pending = new Map();
+// Looks up every venue in ids that isn't known yet; resolves when they're all done
+export function loadVenuePhotos(ids) {
+  const want = [...new Set(ids.map(id => VENUE_BY_ID[id]?.id).filter(Boolean))]
+    .filter(id => !LOCAL_PHOTOS[id] && !NO_PHOTO.includes(id) && !fresh(cache[id]));
+  const todo = want.filter(id => !pending.has(id));
+  if (todo.length) {
+    const run = lookup(todo.map(id => VENUE_BY_ID[id])).catch(() => {});
+    todo.forEach(id => pending.set(id, run));
+    run.finally(() => todo.forEach(id => pending.delete(id)));
+  }
+  return Promise.all(want.map(id => pending.get(id))).then(() => Object.fromEntries(ids.map(id => [id, venuePhoto(id)])));
+}
+
+async function lookup(venues) {
+  for (const batch of chunks(venues, 40)) {
+    const file = {};   // venue id -> Commons file name
+    const pinned = batch.filter(v => PHOTO_FILES[v.id]);
+    pinned.forEach(v => { file[v.id] = PHOTO_FILES[v.id]; });
+    const rest = batch.filter(v => !PHOTO_FILES[v.id]);
+
+    // 1. Wikipedia: article, its Wikidata item and its lead image
+    const art = {};    // venue id -> { qid, lead }
+    const missed = [];
+    if (rest.length) {
+      const data = await api(WP, {
+        action: 'query', redirects: '1', prop: 'pageprops|pageimages', ppprop: 'wikibase_item|disambiguation',
+        piprop: 'name', pilicense: 'free', titles: rest.map(titleOf).join('|'),
+      });
+      const q = data.query || {};
+      const follow = t => {
+        for (const n of q.normalized || []) if (n.from === t) t = n.to;
+        for (const r of q.redirects || []) if (r.from === t) t = r.to;
+        return t;
+      };
+      const pages = Object.fromEntries((q.pages || []).map(p => [p.title, p]));
+      for (const v of rest) {
+        const p = pages[follow(titleOf(v))];
+        if (!p || p.missing || p.pageprops?.disambiguation !== undefined) missed.push(v);
+        else art[v.id] = { qid: p.pageprops?.wikibase_item, lead: p.pageimage };
+      }
+    }
+
+    // 2. No matching article: the article closest to the venue's coordinates
+    await Promise.all(missed.filter(v => v.lat).map(async v => {
+      try {
+        const data = await api(WP, {
+          action: 'query', generator: 'geosearch', ggscoord: `${v.lat}|${v.lng}`, ggsradius: '1500', ggslimit: '8',
+          prop: 'pageprops|pageimages|coordinates', ppprop: 'wikibase_item', piprop: 'name', pilicense: 'free',
+        });
+        const words = v.name.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+        const venueish = /stadium|field|arena|park|center|centre|coliseum|bowl|dome|garden|forum|ballpark|fieldhouse|pavilion|memorial/i;
+        const best = (data.query?.pages || [])
+          .filter(p => venueish.test(p.title))
+          .map(p => ({ p, score: words.filter(w => p.title.toLowerCase().includes(w)).length * 10 - (p.index || 0) }))
+          .sort((a, b) => b.score - a.score)[0];
+        if (best) art[v.id] = { qid: best.p.pageprops?.wikibase_item, lead: best.p.pageimage };
+      } catch { /* no photo for this one */ }
+    }));
+
+    // 3. Wikidata's chosen image for each item, preferred over the article's lead image
+    const qids = [...new Set(Object.values(art).map(a => a.qid).filter(Boolean))];
+    const p18 = {};
+    if (qids.length) {
+      try {
+        const query = `SELECT ?item ?img WHERE { VALUES ?item { ${qids.map(q => 'wd:' + q).join(' ')} } ?item wdt:P18 ?img }`;
+        const res = await fetch(`${SPARQL}?${new URLSearchParams({ query, format: 'json' })}`, { headers: { Accept: 'application/sparql-results+json' } });
+        const json = await res.json();
+        for (const b of json.results.bindings) {
+          const q = b.item.value.split('/').pop();
+          p18[q] ||= decodeURIComponent(b.img.value.split('/').pop()).replace(/ /g, '_');
+        }
+      } catch { /* fall back to lead images */ }
+    }
+    for (const [id, a] of Object.entries(art)) {
+      const pick = [p18[a.qid], a.lead].find(okFile);
+      if (pick) file[id] = pick;
+    }
+
+    // 4. Size, author and licence of each chosen file
+    const files = [...new Set(Object.values(file))];
+    const info = {};
+    for (const group of chunks(files, 40)) {
+      const data = await api(WP, {
+        action: 'query', prop: 'imageinfo', iiprop: 'url|extmetadata|size', iiurlwidth: String(WIDTH),
+        iiextmetadatafilter: 'Artist|Credit|LicenseShortName|LicenseUrl|UsageTerms|NonFree',
+        titles: group.map(f => 'File:' + f.replace(/_/g, ' ')).join('|'),
+      });
+      const q = data.query || {};
+      const back = {};
+      for (const n of q.normalized || []) back[n.to] = n.from;
+      for (const p of q.pages || []) {
+        const ii = p.imageinfo?.[0];
+        if (!ii) continue;
+        const m = ii.extmetadata || {};
+        const license = m.LicenseShortName?.value || '';
+        if (m.NonFree?.value === 'true' || /fair use|non-free/i.test(license)) continue;
+        const key = (back[p.title] || p.title).replace(/^File:/, '').replace(/ /g, '_');
+        info[key] = {
+          src: ii.thumburl || ii.url,
+          w: ii.thumbwidth || ii.width,
+          h: ii.thumbheight || ii.height,
+          author: stripHtml(m.Artist?.value) || stripHtml(m.Credit?.value) || 'Unknown author',
+          license: license || 'See file page',
+          licenseUrl: m.LicenseUrl?.value || '',
+          page: ii.descriptionurl,
+        };
+      }
+    }
+    const now = Date.now();
+    for (const v of batch) cache[v.id] = { t: now, p: info[(file[v.id] || '').replace(/ /g, '_')] || null };
+    save();
+  }
+}
+
+// Credit line for a photo: author, licence and a link to the file page
+export function photoCredit(p, { short = false } = {}) {
+  if (!p) return '';
+  const author = esc(p.author.length > 60 ? p.author.slice(0, 57) + '…' : p.author);
+  const lic = p.licenseUrl ? `<a href="${esc(p.licenseUrl)}" target="_blank" rel="noopener">${esc(p.license)}</a>` : esc(p.license);
+  return short
+    ? `<a href="${esc(p.page)}" target="_blank" rel="noopener" title="Photo: ${esc(p.author)}, ${esc(p.license)}">Photo: ${author}</a>`
+    : `Photo: <a href="${esc(p.page)}" target="_blank" rel="noopener">${author}</a> · ${lic} · via Wikimedia Commons`;
+}
+
+// Fills every element in root with data-photo="<venue id>": sets its background photo and, inside
+// it, any [data-credit] element with the credit line
+export function hydratePhotos(root) {
+  const els = [...root.querySelectorAll('[data-photo]')];
+  if (!els.length) return;
+  const paint = () => els.forEach(el => {
+    const p = venuePhoto(el.dataset.photo);
+    if (!p || el.classList.contains('has-photo')) return;
+    const img = new Image();
+    img.onload = () => {
+      el.style.setProperty('--photo', `url("${p.src.replace(/"/g, '%22')}")`);
+      el.classList.add('has-photo');
+      const c = el.querySelector('[data-credit]') || el.closest('.photo-card')?.querySelector('[data-credit]');
+      if (c) c.innerHTML = photoCredit(p, { short: c.dataset.credit === 'short' });
+    };
+    img.src = p.src;
+  });
+  paint();
+  loadVenuePhotos(els.map(el => el.dataset.photo)).then(paint);
+}
+
+// Every photo found so far, for the credits page
+export function knownPhotos() {
+  return VENUES.map(v => ({ v, p: venuePhoto(v.id) })).filter(x => x.p);
+}

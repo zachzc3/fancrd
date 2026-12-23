@@ -5,6 +5,11 @@ import { communityRating } from '../stats.js';
 import { esc, stars, iconSvg, teamChip } from '../components/ui.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { waitlistForm, bindWaitlist } from '../components/waitlist.js';
+import { venueCard } from '../components/venue-card.js';
+import { hydratePhotos } from '../photos.js';
+
+// Venues on the hero's fan cards
+const HERO_VENUES = ['wrigley', 'lambeau', 'rose-bowl'];
 
 // Sample friend activity for the feed
 const ACTIVITY = [
@@ -45,9 +50,14 @@ export function renderHome(root) {
       </div>
       <p class="muted small">Launching with NFL · College Football · MLB · NBA</p>
     </div>
-    <div class="hero__art" aria-hidden="true">
-      <div class="hero__field"></div>
-      <img src="logo.png" alt="">
+    <div class="hero__cards">
+      ${HERO_VENUES.map(id => VENUE_BY_ID[id]).map(v => `<div class="photo-card">
+        <a class="photo-card__img" href="#/venue/${v.id}" aria-label="${esc(v.name)}" data-photo="${v.id}" style="--c1:${TEAMS[v.teams[0]].colors[0]};--c2:${TEAMS[v.teams[0]].colors[1]}">
+          <img class="photo-card__logo" src="logo.png" alt="">
+        </a>
+        <a class="photo-card__name" href="#/venue/${v.id}">${esc(v.name)}</a>
+        <div class="photo-card__meta"><span>${esc(v.city)}, ${esc(v.state)}</span><span data-credit="short"></span></div>
+      </div>`).join('')}
     </div>
   </section>
 
@@ -60,15 +70,7 @@ export function renderHome(root) {
   <section class="section">
     <div class="section__head"><h2>Popular venues</h2><a href="#/venues">All venues →</a></div>
     <div class="venue-grid">
-      ${popular.map(v => {
-        const r = communityRating(v.id);
-        return `<a class="venue-card" href="#/venue/${v.id}">
-          <div class="venue-card__teams">${v.teams.map(t => teamChip(t)).join('')}</div>
-          <h3>${esc(v.name)}</h3>
-          <div class="muted">${esc(v.city)}, ${esc(v.state)}</div>
-          <div class="venue-card__rating">${stars(r.avg)} <span>${r.avg.toFixed(1)}</span></div>
-        </a>`;
-      }).join('')}
+      ${popular.map(v => venueCard(v)).join('')}
     </div>
   </section>
 
@@ -94,4 +96,5 @@ export function renderHome(root) {
 
   bindStubs(root, id => getLogs().find(l => l.id === id));
   bindWaitlist(root);
+  hydratePhotos(root);
 }
