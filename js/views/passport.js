@@ -1,8 +1,9 @@
 import { getLogs, getProfile } from '../store.js';
-import { TEAMS, VENUES, LEAGUES, venueLeagues, milesBetween } from '../data/venues.js';
+import { TEAMS, VENUES, VENUE_BY_ID, LEAGUES, venueLeagues, milesBetween } from '../data/venues.js';
+import { hydratePhotos } from '../photos.js';
 import { computeStats } from '../stats.js';
 import { evaluateBadges, DIFFICULTY_ORDER } from '../badges-engine.js';
-import { esc, teamChip } from '../components/ui.js';
+import { esc, teamChip, fmtDate } from '../components/ui.js';
 import { badgeTile } from './profile.js';
 
 export function renderPassport(root) {
@@ -58,6 +59,7 @@ export function renderPassport(root) {
   </section>
 
   <section data-panel="venues" hidden>
+    ${stamps(logs)}
     ${LEAGUES.map(l => {
       const all = VENUES.filter(v => venueLeagues(v).includes(l.id));
       const seen = all.filter(v => stats.venueCounts[v.id]);
@@ -86,5 +88,22 @@ export function renderPassport(root) {
   root.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
     root.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
     root.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== b.dataset.tab; });
+    // Venue photos load only once the fan opens the Venues tab
+    if (b.dataset.tab === 'venues') hydratePhotos(root.querySelector('[data-panel="venues"]'));
   }));
+}
+
+// Every venue the fan has been to, as a photo stamp, in the order they first went
+function stamps(logs) {
+  const first = {};
+  logs.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(l => { (first[l.venue] ||= { date: l.date, n: 0 }).n++; });
+  const ids = Object.keys(first).filter(id => VENUE_BY_ID[id]);
+  if (!ids.length) return '';
+  return `<div class="section"><div class="section__head"><h2>Stamps</h2><span class="muted">${ids.length} venue${ids.length === 1 ? '' : 's'}</span></div>
+    <div class="stamp-grid">${ids.map(id => {
+      const v = VENUE_BY_ID[id];
+      const t = TEAMS[v.teams[0]];
+      return `<a class="stamp" href="#/venue/${v.id}"><div class="stamp__photo" data-photo="${v.id}" style="--c1:${t?.colors[0] || '#333'};--c2:${t?.colors[1] || '#111'}"></div>
+        <div class="stamp__text"><b>${esc(v.name)}</b><small>First visit ${fmtDate(first[id].date)}${first[id].n > 1 ? ` · ${first[id].n} visits` : ''}</small></div></a>`;
+    }).join('')}</div></div>`;
 }

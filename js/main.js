@@ -48,6 +48,8 @@ function route() {
       document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
       app.innerHTML = '';
       cleanup = view(app, ...m.slice(1)) || null;
+      const h1 = app.querySelector('h1')?.textContent.trim();
+      document.title = path === '/' || !h1 ? 'Fancrd — Your digital fan passport' : `${h1} · Fancrd`;
       window.scrollTo(0, 0);
       return;
     }
