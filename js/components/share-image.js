@@ -36,7 +36,7 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
   ctx.fillRect(0, 0, W, H);
 
   // Photo mosaic across the top
-  const top = 560;
+  const top = 500;
   if (photos.length) {
     const cols = photos.length === 1 ? 1 : 2, rows = photos.length > 2 ? 2 : 1;
     const cw = W / cols, ch = top / rows;
@@ -63,7 +63,7 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
 
   // Stats, two rows of three
   const cells = stats.slice(0, 6);
-  const gx = 60, gy = top + 60, cw = (W - 120 - 40) / 3, chh = 170;
+  const gx = 60, gy = top + 60, cw = (W - 120 - 40) / 3, chh = 150;
   cells.forEach(([value, label], i) => {
     const x = gx + (i % 3) * (cw + 20), y = gy + Math.floor(i / 3) * (chh + 20);
     ctx.fillStyle = '#303030';
@@ -72,10 +72,10 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.font = '700 76px Oswald, sans-serif';
-    ctx.fillText(String(value), x + 26, y + 96);
+    ctx.fillText(String(value), x + 26, y + 86);
     ctx.fillStyle = '#a8a8a8';
     ctx.font = '600 24px Inter, sans-serif';
-    ctx.fillText(label.toUpperCase(), x + 26, y + 140);
+    ctx.fillText(label.toUpperCase(), x + 26, y + 126);
   });
 
   // Highlight line (game of the year)
@@ -98,22 +98,22 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     ctx.fillText(`NEW STAMPS (${newVenues.length})`, 60, y);
     ctx.fillStyle = '#f4ecd8';
     ctx.font = '500 32px Oswald, sans-serif';
-    wrap(ctx, newVenues.map(id => VENUE_BY_ID[id]?.name).filter(Boolean).join('  ·  '), 60, y + 48, W - 120, 44, 3);
+    wrap(ctx, newVenues.map(id => VENUE_BY_ID[id]?.name).filter(Boolean).join('  ·  '), 60, y + 48, W - 120, 44, 2);
   }
 
   // Footer: site, tag and photo credits (shortened; the full credits are on fancrd.com/#/credits)
   ctx.fillStyle = '#fff';
   ctx.font = '700 40px Oswald, sans-serif';
-  ctx.fillText('fancrd.com', 60, H - 90);
+  ctx.fillText('fancrd.com', 60, H - 100);
   ctx.fillStyle = '#e30a0a';
   ctx.textAlign = 'right';
-  ctx.fillText('#FancrdIt', W - 60, H - 90);
+  ctx.fillText('#FancrdIt', W - 60, H - 100);
   ctx.textAlign = 'left';
   if (photos.length) {
     ctx.fillStyle = '#8a8a8a';
     ctx.font = '400 18px Inter, sans-serif';
     const credit = 'Photos via Wikimedia Commons: ' + photos.map(({ id, p }) => `${VENUE_BY_ID[id].name} by ${p.author.slice(0, 30)} (${p.license})`).join('; ');
-    wrap(ctx, credit, 60, H - 50, W - 120, 22, 2);
+    wrap(ctx, credit, 60, H - 56, W - 120, 22, 2);
   }
 
   // Draw into the page instead of downloading (used to check the design: #/recap?card)
