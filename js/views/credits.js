@@ -35,7 +35,16 @@ export function renderCredits(root) {
   const list = root.querySelector('[data-list]');
   const count = root.querySelector('[data-count]');
   const venues = VENUES.filter(v => !v.more || v.former).concat(VENUES.filter(v => v.more && !v.former));
+  // #/credits?audit shows every venue as a small tile, missing photos in red, for checking picks
+  const audit = location.hash.includes('audit');
   const draw = () => {
+    if (audit) {
+      list.className = 'audit-grid';
+      list.innerHTML = venues.map(v => { const p = venuePhoto(v.id);
+        return `<li class="${p ? '' : 'none'}" style="${p ? `background-image:url(&quot;${esc(p.src)}&quot;)` : ''}"><span>${esc(v.id)}</span></li>`; }).join('');
+      count.textContent = `${venues.filter(v => venuePhoto(v.id)).length} of ${venues.length}`;
+      return;
+    }
     const rows = venues.map(v => ({ v, p: venuePhoto(v.id) })).filter(x => x.p);
     count.textContent = `${rows.length.toLocaleString()} of ${venues.length.toLocaleString()} venues`;
     list.innerHTML = rows.map(({ v, p }) => `<li>

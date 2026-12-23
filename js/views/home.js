@@ -33,7 +33,7 @@ function followingFeed() {
 export function renderHome(root) {
   const me = getProfile();
   const logs = getLogs().slice(0, 3);
-  const popular = VENUES.filter(v => !v.more).sort((a, b) => communityRating(b.id).avg - communityRating(a.id).avg).slice(0, 6);
+  const popular = VENUES.filter(v => !v.more).sort((a, b) => communityRating(b.id).avg - communityRating(a.id).avg).slice(0, 8);
   const friends = Object.fromEntries(SAMPLE_FRIENDS.map(f => [f.username, f]));
   const venueName = id => VENUE_BY_ID[id]?.name;
 
