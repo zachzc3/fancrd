@@ -33,6 +33,11 @@ Then open http://localhost:8123/
 | `js/views/` | One file per page |
 | `js/components/` | Fancrd card, ticket stub, map, shared UI helpers |
 | `js/autofill.js` | Looks up the game at a venue on a date for the log form |
+| `js/photos.js` | Real venue photos and Wikipedia intros, looked up in the visitor's browser and cached |
+| `js/data/venue-photos.js` | Photo picks: Wikipedia titles for ambiguous names, pinned Commons files, venues to skip |
+| `js/components/venue-card.js` | Venue card with photo, used on Home, Venues and venue pages |
+| `js/views/recap.js` | Year in review (`#/recap`, `#/recap/2025`) |
+| `js/views/credits.js` | Photo and data credits (`#/credits`); `#/credits?audit` shows every venue's photo as a tile |
 | `data/games/` | Game files the autofill reads, built by `scripts/build_games.py` (see below) |
 | `img/logos/` | Team logos, `<team id>.png`, 96px |
 
@@ -53,9 +58,24 @@ The log page shows the attribution and Retrosheet's required notice. Rerun the s
 
 `img/logos/` holds each team's logo: NFL and CFB copied from the sims' `logos/` folders, MLB from ESPN's public logo CDN (`a.espncdn.com/i/teamlogos/mlb/500/<abbr>.png`, 96px). They are the teams' and leagues' trademarks, used without a license: the owner chose to accept that risk for launch.
 
+## Venue photos
+
+Every venue shows a real, freely licensed photo with its credit (author, licence, link to the file).
+`js/photos.js` picks one in this order: a file pinned in `PHOTO_FILES` (all featured and former
+venues are pinned), the lead image of the venue's Wikipedia article, then the image Wikidata lists
+for it, then the Wikipedia article nearest the venue's coordinates. Only free licences are used
+(Wikipedia's `pilicense=free`, and anything marked non-free is dropped). Images load from
+Wikimedia's servers; results are cached in the visitor's browser for two weeks.
+
+To change a venue's photo, put its Commons file name in `PHOTO_FILES` and bump `CACHE_KEY` in
+`js/photos.js`. `#/credits?audit` shows every venue as a tile (red = no photo) with where its photo
+came from. Venue pages also show the first few sentences of the venue's Wikipedia article
+(CC BY-SA, linked).
+
 ## Before launch
 
 - Replace sample data with a real sports data feed and verify venue details
 - Custom email sender (Supabase's built-in one is rate limited) and an account deletion flow
 - Photo moderation, a real username blocklist, and a hosted map tile provider
 - Team logos are used without a league license (owner's call); revisit before any commercial push
+- Venue photos are hotlinked from Wikimedia; for heavy traffic, copy the chosen files into the repo (keep the credits)

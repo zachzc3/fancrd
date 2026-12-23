@@ -67,10 +67,12 @@ export const teamLogo = teamId => (TEAMS[teamId] ? `img/logos/${teamId}.png` : '
 
 // Team chip: the team's logo on a light tile with a team-color stripe; the abbreviation shows
 // instead if the logo can't load
+// Logos drawn in light colors only, which vanish on the light tile: these get a dark tile
+const LIGHT_LOGOS = new Set(['mlb-pit', 'cfb-mississippi-college']);
 export function teamChip(teamId, { size = '' } = {}) {
   const t = TEAMS[teamId];
   if (!t) return '';
-  return `<span class="team-chip has-logo ${size}" style="--c1:${t.colors[0]};--c2:${t.colors[1]}" title="${esc(t.name)}">`
+  return `<span class="team-chip has-logo ${size}${LIGHT_LOGOS.has(teamId) ? ' dark-tile' : ''}" style="--c1:${t.colors[0]};--c2:${t.colors[1]}" title="${esc(t.name)}">`
     + `<img src="${teamLogo(teamId)}" alt="${esc(t.short)}" loading="lazy" onerror="this.parentNode.classList.remove('has-logo');this.remove()">`
     + `<b>${esc(t.short)}</b></span>`;
 }
