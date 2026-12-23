@@ -111,9 +111,10 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
   ctx.textAlign = 'left';
   if (photos.length) {
     ctx.fillStyle = '#8a8a8a';
-    ctx.font = '400 18px Inter, sans-serif';
-    const credit = 'Photos via Wikimedia Commons: ' + photos.map(({ id, p }) => `${VENUE_BY_ID[id].name} by ${p.author.slice(0, 30)} (${p.license})`).join('; ');
-    wrap(ctx, credit, 60, H - 56, W - 120, 22, 2);
+    ctx.font = '400 16px Inter, sans-serif';
+    // Every photographer and licence, in the order the photos appear (top left first)
+    const credit = 'Photos via Wikimedia Commons, top left to bottom right: ' + photos.map(({ p }) => `${p.author.length > 28 ? p.author.slice(0, 27) + '…' : p.author} (${p.license})`).join(' · ');
+    wrap(ctx, credit, 60, H - 62, W - 120, 20, 3);
   }
 
   // Draw into the page instead of downloading (used to check the design: #/recap?card)
