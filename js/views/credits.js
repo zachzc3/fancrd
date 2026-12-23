@@ -42,7 +42,8 @@ export function renderCredits(root) {
     root.replaceChildren(pre);
     (async () => {
       for (let i = 0; i < venues.length; i += 80) await loadVenuePhotos(venues.slice(i, i + 80).map(v => v.id));
-      const rows = venues.map(v => [v.id, venuePhoto(v.id)]).filter(([, p]) => p).map(([id, p]) => [id, p.src, p.author, p.license]);
+      const short = src => src.split('?')[0].replace('https://upload.wikimedia.org/wikipedia/commons/', 'U/').replace('https://thumb.wikimedia.org/wikipedia/commons/thumb/', 'T/').replace('https://upload.wikimedia.org/wikipedia/commons/thumb/', 'T/');
+      const rows = venues.map(v => [v.id, venuePhoto(v.id)]).filter(([, p]) => p).map(([id, p]) => [id, short(p.src), p.author.slice(0, 60), p.license]);
       const none = venues.filter(v => !venuePhoto(v.id)).map(v => v.id);
       pre.textContent = 'MANIFEST ' + JSON.stringify({ rows, none }) + ' END';
     })();
