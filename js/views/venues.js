@@ -164,9 +164,12 @@ function rateVenue(v) {
 function nearby(v) {
   if (v.lat == null) return '';
   const visited = new Set(getLogs().map(l => l.venue));
-  const list = VENUES.filter(x => x.id !== v.id && x.name !== v.name && !x.former && x.lat != null)
+  // Current home venues only, and one entry per place (old names of a venue share its coordinates)
+  const list = [];
+  VENUES.filter(x => x.id !== v.id && x.name !== v.name && !x.former && x.teams.length && x.lat != null)
     .map(x => ({ x, mi: milesBetween(v, x) }))
-    .sort((a, b) => a.mi - b.mi).slice(0, 4);
+    .sort((a, b) => a.mi - b.mi)
+    .forEach(c => { if (list.length < 4 && c.mi > 0.15 && list.every(o => milesBetween(o.x, c.x) > 0.15)) list.push(c); });
   if (!list.length) return '';
   return `<section class="section">
     <div class="section__head"><h2>Nearby venues</h2><span class="muted">Make a road trip of it</span></div>

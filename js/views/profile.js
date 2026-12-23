@@ -52,7 +52,7 @@ export function renderProfile(root) {
       </div>
       ${stats.mostVisited ? `<div class="most-visited"><span class="eyebrow">Most visited</span>
         <a href="#/venue/${stats.mostVisited.venue.id}">${esc(stats.mostVisited.venue.name)}</a> · ${stats.mostVisited.count} visit${stats.mostVisited.count > 1 ? 's' : ''}</div>` : ''}
-      <a class="btn btn--primary" href="#/passport">Open passport →</a>
+      <div class="hero__cta"><a class="btn btn--primary" href="#/passport">Open passport →</a><a class="btn btn--ghost" href="#/recap">Year in review</a></div>
     </div>
   </section>
 

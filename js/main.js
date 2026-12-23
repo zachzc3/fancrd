@@ -11,6 +11,7 @@ import { renderSignIn, renderJoin, renderNewPassword } from './views/auth.js';
 import { renderLog } from './views/log.js';
 import { renderSeason } from './views/season.js';
 import { renderCredits } from './views/credits.js';
+import { renderRecap } from './views/recap.js';
 
 const app = document.getElementById('app');
 
@@ -27,6 +28,7 @@ const ROUTES = [
   [/^\/log$/, renderLog, ''],
   [/^\/log\/season$/, renderSeason, ''],
   [/^\/credits$/, renderCredits, ''],
+  [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],
 ];
 
 let cleanup = null;
