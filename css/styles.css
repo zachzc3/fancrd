@@ -523,3 +523,6 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 .rating-row.na .stars { opacity: .3; }
 .rating-note { width: 100%; margin-top: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 8px 10px; font: 14px var(--body); resize: vertical; }
 .rating-note-text { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13px; color: #d0d0d0; white-space: pre-wrap; }
+
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
