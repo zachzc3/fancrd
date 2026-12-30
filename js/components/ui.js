@@ -80,7 +80,7 @@ export function teamChip(teamId, { size = '' } = {}) {
 // A small inline team logo for lists and text, with the team's name on hover. Nothing shows if
 // the file is missing.
 export const miniLogo = (teamId, cls = '') => (TEAMS[teamId]
-  ? `<img class="mini-logo${cls ? ' ' + cls : ''}" src="${teamLogo(teamId)}" alt="" title="${esc(TEAMS[teamId].name)}" loading="lazy" onerror="this.remove()">`
+  ? `<img class="mini-logo${LIGHT_LOGOS.has(teamId) ? ' dark-tile' : ''}${cls ? ' ' + cls : ''}" src="${teamLogo(teamId)}" alt="" title="${esc(TEAMS[teamId].name)}" loading="lazy" onerror="this.remove()">`
   : '');
 
 // The logos of the teams that call a venue home (up to two), for venue lists
