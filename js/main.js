@@ -16,6 +16,7 @@ import { renderRivalries } from './views/rivalries.js';
 import { renderBadges } from './views/badges.js';
 import { renderPlan } from './views/plan.js';
 import { renderBucketLists } from './views/bucket-lists.js';
+import { renderCompare } from './views/compare.js';
 
 const app = document.getElementById('app');
 
@@ -36,6 +37,7 @@ const ROUTES = [
   [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],
   [/^\/badges$/, renderBadges, 'passport'],
   [/^\/bucket-lists$/, renderBucketLists, 'passport'],
+  [/^\/compare(?:\/([\w-]+))?$/, renderCompare, 'profile'],
   [/^\/rivalries(?:\/(NFL|CFB|MLB|NBA|NHL))?$/, renderRivalries, 'rankings'],
 ];
 

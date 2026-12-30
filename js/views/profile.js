@@ -1,4 +1,4 @@
-import { getLogs, getVenueRatings, getProfile, saveProfile, getFriends, getSampleFan, fetchFan, follow, unfollow, isSignedIn, isUsernameTaken } from '../store.js';
+import { getLogs, getVenueRatings, getProfile, saveProfile, getFriends, getSampleFan, getSampleFanLogs, fetchFan, follow, unfollow, isSignedIn, isUsernameTaken } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { BLOCKED_USERNAME_WORDS } from '../data/sample.js';
 import { computeStats, favoriteVenues } from '../stats.js';
@@ -104,6 +104,7 @@ export function renderProfile(root) {
 
   <section class="section">
     <div class="section__head"><h2>Following</h2>
+      <a class="section__more" href="#/compare">Fan vs. fan →</a>
       <div class="seg"><button class="on" data-view="binder" type="button">Binder</button><button data-view="list" type="button">List</button></div>
     </div>
     <div id="following"></div>
@@ -267,7 +268,7 @@ function drawFan(root, fan, fanLogs, { sample }) {
       ${sample
         ? '<p class="muted small">Sample fan. <a href="#/join">Create your own Fancrd</a> to follow real fans.</p>'
         : `<button class="btn ${isFollowing ? 'btn--ghost' : 'btn--primary'}" data-follow type="button">${isFollowing ? 'Following ✓' : 'Follow'}</button>`}
-      ${fan.isPrivate ? '<p class="muted small">This fan’s game log is private.</p>' : ''}
+      ${fan.isPrivate ? '<p class="muted small">This fan’s game log is private.</p>' : `<p><a class="btn btn--ghost btn--sm" href="#/compare/${esc(fan.username)}">Fan vs. fan</a></p>`}
     </div>
   </section>
   ${standsSection(fanLogs, fan.favoriteTeams, { mine: false })}
@@ -290,7 +291,7 @@ function drawFan(root, fan, fanLogs, { sample }) {
 
 export function renderFriendProfile(root, username) {
   const sample = !isSignedIn() && getSampleFan(username);
-  if (sample) { drawFan(root, sample, [], { sample: true }); return; }
+  if (sample) { drawFan(root, sample, getSampleFanLogs(username), { sample: true }); return; }
   root.innerHTML = '<p class="muted pad">Loading…</p>';
   let cancelled = false;
   fetchFan(username)

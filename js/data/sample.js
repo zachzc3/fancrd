@@ -61,3 +61,35 @@ export const SAMPLE_FRIENDS = [
 
 // Placeholder list; replace with a maintained blocklist before launch.
 export const BLOCKED_USERNAME_WORDS = ['admin', 'administrator', 'moderator', 'fancrd', 'official', 'support', 'staff'];
+
+// Game logs for two sample friends, so fan vs. fan has something to compare in the preview.
+// Games the sample user went with them are copied from SAMPLE_LOGS; the rest are real games.
+const shared = (ids, extra = {}) => SAMPLE_LOGS.filter(l => ids.includes(l.id))
+  .map(l => ({ ...l, id: `${extra.prefix}-${l.id}`, with: ['samrivera'], notes: '' }));
+const g = (id, league, date, venue, away, home, awayScore, homeScore, gameRating, more = {}) =>
+  ({ id, league, date, time: '', venue, home, away, homeScore, awayScore, with: [], gameRating, rating: r(4, 4, 4, 3, 3, 3), notes: '', ...more });
+
+export const SAMPLE_FRIEND_LOGS = {
+  jordanp: [
+    ...shared(['s1', 's4', 's10', 's15', 's20'], { prefix: 'jp' }),
+    g('jp1', 'MLB', '2025-03-27', 'chase-field', 'mlb-chc', 'mlb-ari', 10, 6, 4, { openingDay: true }),
+    g('jp2', 'MLB', '2025-05-09', 'citi-field', 'mlb-chc', 'mlb-nym', 2, 7, 3),
+    g('jp3', 'MLB', '2025-05-23', 'great-american', 'mlb-chc', 'mlb-cin', 13, 6, 5),
+    g('jp4', 'MLB', '2025-07-20', 'wrigley', 'mlb-bos', 'mlb-chc', 6, 1, 2),
+    g('jp5', 'MLB', '2025-08-29', 'coors', 'mlb-chc', 'mlb-col', 11, 7, 4),
+    g('jp6', 'NBA', '2025-03-29', 'united-center', 'nba-dal', 'nba-chi', 120, 119, 5),
+    g('jp7', 'NFL', '2024-11-17', 'soldier-field', 'nfl-gb', 'nfl-chi', 20, 19, 2),
+    g('jp8', 'NFL', '2024-01-07', 'lambeau', 'nfl-chi', 'nfl-gb', 9, 17, 3),
+  ],
+  alexg: [
+    ...shared(['s5', 's6'], { prefix: 'ag' }),
+    g('ag1', 'CFB', '2025-01-09', 'hard-rock', 'cfb-nd', 'cfb-psu', 27, 24, 5, { neutral: true }),
+    g('ag2', 'CFB', '2025-01-20', 'mercedes-benz', 'cfb-osu', 'cfb-nd', 34, 23, 4, { neutral: true }),
+    g('ag3', 'CFB', '2025-09-13', 'notre-dame', 'cfb-tamu', 'cfb-nd', 41, 40, 5),
+    g('ag4', 'CFB', '2025-09-27', 'razorback-stadium-fayetteville', 'cfb-nd', 'cfb-arkansas', 56, 13, 4),
+    g('ag5', 'CFB', '2025-10-18', 'notre-dame', 'cfb-usc', 'cfb-nd', 24, 34, 5),
+    g('ag6', 'CFB', '2025-11-01', 'alumni-stadium-chestnut-hill-ma-chestnut-hill', 'cfb-nd', 'cfb-boston-college', 25, 10, 3),
+    g('ag7', 'CFB', '2025-11-15', 'acrisure', 'cfb-nd', 'cfb-pitt', 37, 15, 4),
+    g('ag8', 'CFB', '2025-11-29', 'stanford', 'cfb-nd', 'cfb-stan', 49, 20, 4),
+  ],
+};

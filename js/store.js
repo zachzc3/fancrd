@@ -1,7 +1,7 @@
 // Data layer. Signed-in fans read and write Supabase; signed-out visitors see the read-only
 // sample fan. Views read synchronously from the cache here; every write is async and throws
 // on failure so the view can show the error. Access rules live in supabase/schema.sql.
-import { SAMPLE_USER, SAMPLE_LOGS, SAMPLE_FRIENDS } from './data/sample.js';
+import { SAMPLE_USER, SAMPLE_LOGS, SAMPLE_FRIENDS, SAMPLE_FRIEND_LOGS } from './data/sample.js';
 import { computeStats } from './stats.js';
 import { evaluateBadges } from './badges-engine.js';
 import { VENUE_BY_ID } from './data/venues.js';
@@ -251,7 +251,7 @@ export const isRecoveringPassword = () => recoveringPassword;
 
 export const getProfile = () => me || SAMPLE_USER;
 export const getLogs = () => (isSignedIn() ? logs : [...SAMPLE_LOGS].sort(byNewest));
-export const getFriends = () => (isSignedIn() ? following : SAMPLE_FRIENDS);
+export const getFriends = () => (isSignedIn() ? following : sampleFriends());
 export const getFollowingLogs = () => followingLogs;
 // Planning to go. Friends' plans are upcoming only; your own include the last 60 days.
 export const plansAvailable = () => !isSignedIn() || plansOn;
@@ -477,7 +477,14 @@ export async function removePlan(id) {
 // Other fans
 // ---------------------------------------------------------------------------
 
-export const getSampleFan = username => SAMPLE_FRIENDS.find(f => f.username === username);
+// Sample friends with logs get stats worked out from them, like real fans; the rest keep summaries
+let sampleFriendsCache = null;
+function sampleFriends() {
+  return (sampleFriendsCache ||= SAMPLE_FRIENDS.map(f => (SAMPLE_FRIEND_LOGS[f.username] ? fanWithStats(f, SAMPLE_FRIEND_LOGS[f.username]) : f)));
+}
+export const getSampleFan = username => sampleFriends().find(f => f.username === username);
+export const getSampleFanLogs = username => [...(SAMPLE_FRIEND_LOGS[username] || [])].sort(byNewest);
+export const sampleFansWithLogs = () => sampleFriends().filter(f => SAMPLE_FRIEND_LOGS[f.username]);
 
 export async function fetchFan(username) {
   if (!db) return null;
