@@ -3,7 +3,7 @@
 // cached; crowds come from the game files (data/games, index 10) where the source has them.
 import { VENUE_BY_ID, TEAMS } from './data/venues.js';
 import { findGames } from './autofill.js';
-import { esc, teamChip } from './components/ui.js';
+import { esc, teamChip, miniLogo } from './components/ui.js';
 
 // ---------- record ----------
 
@@ -165,7 +165,7 @@ export function weatherLine(w) {
 
 // ---------- the panel on a ticket stub ----------
 
-const startWord = league => ({ MLB: 'first pitch', NBA: 'tip-off', NFL: 'kickoff', CFB: 'kickoff' }[league] || 'the start');
+const startWord = league => ({ MLB: 'first pitch', NBA: 'tip-off', NHL: 'puck drop', NFL: 'kickoff', CFB: 'kickoff' }[league] || 'the start');
 
 // Markup with placeholders; fillGameDay looks the weather and crowd up and fills them in
 export function gameDayPanel(log, favorites = []) {
@@ -175,7 +175,7 @@ export function gameDayPanel(log, favorites = []) {
   const roof = roofOf(log);
   return `<div class="gameday" data-gameday>
     ${r ? `<div class="gameday__cell"><span class="gameday__k">${team ? 'Your team' : 'Home team'}</span>
-      <b class="gameday__v gameday__v--${r.toLowerCase()}">${r === 'W' ? 'Win' : r === 'L' ? 'Loss' : 'Tie'}</b><small>${esc(who || '')}</small></div>` : ''}
+      <b class="gameday__v gameday__v--${r.toLowerCase()}">${r === 'W' ? 'Win' : r === 'L' ? 'Loss' : 'Tie'}</b><small>${miniLogo(team || log.home)} ${esc(who || '')}</small></div>` : ''}
     <div class="gameday__cell" data-weather><span class="gameday__k">Weather</span>
       ${roof === 'indoor' ? '<b class="gameday__v">Indoors</b><small>Under a roof</small>' : '<b class="gameday__v gameday__v--wait">…</b><small>Looking it up</small>'}</div>
     ${log.home ? '<div class="gameday__cell" data-crowd><span class="gameday__k">Crowd</span><b class="gameday__v gameday__v--wait">…</b><small></small></div>' : ''}

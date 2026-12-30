@@ -4,7 +4,7 @@
 import { getLogs, getProfile, isSignedIn, saveLogBatch } from '../store.js';
 import { TEAMS, LEAGUES, VENUE_BY_ID } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
-import { esc, teamChip, toast } from '../components/ui.js';
+import { esc, teamChip, toast, miniLogo } from '../components/ui.js';
 import { coverage, teamSeason, crossesYear } from '../autofill.js';
 
 const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -120,7 +120,7 @@ export function renderSeason(root) {
       const w = res.filter(x => x === 'W').length, l = res.filter(x => x === 'L').length, t = res.filter(x => x === 'T').length;
       const newVenues = new Set(add.map(g => g.venue).filter(v => !seenVenues.has(v))).size;
       body.querySelector('[data-count]').innerHTML = `You were at <b>${on.length}</b> of ${games.length} games`
-        + (w + l + t ? ` · ${esc(TEAMS[team].short)} went <b>${w}–${l}${t ? `–${t}` : ''}</b> with you there` : '')
+        + (w + l + t ? ` · ${miniLogo(team)} ${esc(TEAMS[team].short)} went <b>${w}–${l}${t ? `–${t}` : ''}</b> with you there` : '')
         + (newVenues ? ` · <b>${newVenues}</b> new venue${newVenues > 1 ? 's' : ''}` : '');
       const btn = body.querySelector('[data-save]');
       if (!btn) { groups.forEach(([, list], gi) => { body.querySelector(`[data-all="${gi}"]`).textContent = list.every(([g]) => g.on) ? 'Uncheck all' : 'Check all'; }); return; }

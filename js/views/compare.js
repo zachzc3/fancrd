@@ -4,7 +4,7 @@ import { VENUE_BY_ID } from '../data/venues.js';
 import { computeStats } from '../stats.js';
 import { evaluateBadges } from '../badges-engine.js';
 import { bucketProgress } from '../data/bucket-lists.js';
-import { esc, teamChip } from '../components/ui.js';
+import { esc, teamChip, miniLogo, venueLogos } from '../components/ui.js';
 import { fancrdCard, bindCards } from '../components/card.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { badgeArt } from '../components/badge-art.js';
@@ -45,7 +45,7 @@ function statRow(label, a, b, names) {
 const venueLinks = (ids, limit = 12) => {
   const list = [...ids].map(id => VENUE_BY_ID[id]).filter(Boolean).sort((x, y) => x.name.localeCompare(y.name));
   if (!list.length) return '<p class="muted small">None</p>';
-  const shown = list.slice(0, limit).map(v => `<li><a href="#/venue/${v.id}">${esc(v.name)}</a> <small class="muted">${esc(v.city)}</small></li>`).join('');
+  const shown = list.slice(0, limit).map(v => `<li>${venueLogos(v)}<a href="#/venue/${v.id}">${esc(v.name)}</a> <small class="muted">${esc(v.city)}</small></li>`).join('');
   return `<ul class="vs-venues">${shown}</ul>${list.length > limit ? `<p class="muted small">and ${list.length - limit} more</p>` : ''}`;
 };
 
@@ -153,7 +153,7 @@ function drawPicker(root) {
   ${signedIn ? '' : '<p class="muted">These sample fans have games to compare with the sample profile. <a href="#/join">Create your Fancrd</a> to compare with real friends.</p>'}
   ${people.length
     ? `<div class="vs-pick">${people.map(f => `<a class="vs-pick__fan" href="#/compare/${esc(f.username)}">
-        <b>${esc(f.displayName)}</b><small>@${esc(f.username)} · ${f.stats?.games ?? 0} events</small><span class="btn btn--ghost btn--sm">Compare</span></a>`).join('')}</div>`
+        <b>${miniLogo(f.favoriteTeams?.[0], 'fan-team')} ${esc(f.displayName)}</b><small>@${esc(f.username)} · ${f.stats?.games ?? 0} events</small><span class="btn btn--ghost btn--sm">Compare</span></a>`).join('')}</div>`
     : `<p class="muted">${me.following?.length ? 'The fans you follow keep their game logs private.' : 'Follow a fan first, then compare. Search for one at the top of the page.'}</p>`}`;
 }
 

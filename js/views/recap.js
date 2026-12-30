@@ -3,7 +3,7 @@
 import { getLogs, getProfile } from '../store.js';
 import { VENUE_BY_ID, TEAMS, milesBetween } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
-import { esc, stars, teamChip, fmtDate, toast } from '../components/ui.js';
+import { esc, stars, teamChip, fmtDate, toast, miniLogo } from '../components/ui.js';
 import { hydratePhotos } from '../photos.js';
 import { badgeTile } from './profile.js';
 import { downloadRecapImage } from '../components/share-image.js';
@@ -12,7 +12,7 @@ import { downloadRecapImage } from '../components/share-image.js';
 const finalScore = g => {
   if (g.homeScore == null || g.awayScore == null) return '';
   const [w, hi, lo] = g.homeScore >= g.awayScore ? [g.home, g.homeScore, g.awayScore] : [g.away, g.awayScore, g.homeScore];
-  return `${esc(TEAMS[w]?.short || '')} ${hi}–${lo} · `;
+  return `${miniLogo(w)} ${esc(TEAMS[w]?.short || '')} ${hi}–${lo} · `;
 };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

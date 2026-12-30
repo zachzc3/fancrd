@@ -2,7 +2,7 @@
 import { fetchLeaderboardFans, getProfile, isSignedIn } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { BOARDS, boardStats, rankBoard } from '../leaderboards.js';
-import { esc, iconSvg } from '../components/ui.js';
+import { esc, iconSvg, miniLogo } from '../components/ui.js';
 
 const TOP = 10;
 const SCOPES = [['everyone', 'Everyone'], ['following', 'Fans you follow']];
@@ -12,7 +12,7 @@ const fanLink = e => (e.isMe ? '#/profile' : `#/u/${encodeURIComponent(e.fan.use
 function row(e, board) {
   return `<li class="${e.isMe ? 'me' : ''}"><span class="rank">${e.rank}</span>
     <a class="avatar avatar--sm" href="${fanLink(e)}" style="--c1:${TEAMS[e.fan.favoriteTeams?.[0]]?.colors[0] || '#e30a0a'}">${iconSvg(e.fan.icon)}</a>
-    <a href="${fanLink(e)}">${esc(e.isMe && isSignedIn() ? 'You' : e.fan.displayName)}</a>
+    <a href="${fanLink(e)}">${esc(e.isMe && isSignedIn() ? 'You' : e.fan.displayName)}</a>${miniLogo(e.fan.favoriteTeams?.[0], 'fan-team')}
     <span class="rank-score">${e.value}<small> ${board.unit(e.value)}</small></span></li>`;
 }
 

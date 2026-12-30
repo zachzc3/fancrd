@@ -1,7 +1,7 @@
 import { getLogs, getVenueRatings, addVenueRating, removeVenueRating, isSignedIn } from '../store.js';
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues, milesBetween } from '../data/venues.js';
 import { communityRating } from '../stats.js';
-import { esc, stars, teamChip, fmtDate, openModal, closeModal, bindStars, toast } from '../components/ui.js';
+import { esc, stars, teamChip, fmtDate, openModal, closeModal, bindStars, toast, miniLogo, miniMatchup } from '../components/ui.js';
 import { ticketStub, bindStubs, RATING_FIELDS, venueRatingFields, bindVenueRating, missingOverall, MISSING_OVERALL } from '../components/stub.js';
 import { venueBrowser, inPlace } from '../components/venue-map.js';
 import { venueCard } from '../components/venue-card.js';
@@ -93,7 +93,7 @@ export function renderVenue(root, id) {
       <p class="muted">${[`${esc(v.city)}, ${esc(v.state)}`, v.capacity && `Capacity ${v.capacity.toLocaleString()}`,
         v.surface && (v.surface === 'turf' ? 'Artificial turf' : 'Natural grass')].filter(Boolean).join(' · ')}</p>
       <div class="fav-teams">${v.teams.map(t => `${teamChip(t)} <span class="team-name">${esc(TEAMS[t].name)}</span>`).join('')}</div>
-      ${v.former ? '' : v.teams.slice(0, 2).map(t => `<a class="small season-link" href="#/log/season?league=${TEAMS[t].league}&team=${t}">Check off a whole ${esc(TEAMS[t].name)} season →</a>`).join(' ')}
+      ${v.former ? '' : v.teams.slice(0, 2).map(t => `<a class="small season-link" href="#/log/season?league=${TEAMS[t].league}&team=${t}">${miniLogo(t)} Check off a whole ${esc(TEAMS[t].name)} season →</a>`).join(' ')}
       <div class="hero__cta">
         <a class="btn btn--primary" href="#/log?venue=${v.id}">Log a game here</a>
         <a class="btn btn--ghost" href="#/log?venue=${v.id}&visit=1">Just log the visit</a>
@@ -151,7 +151,7 @@ function myRatings(v, visits) {
   const avg = k => { const xs = list.map(r => r[k]).filter(x => x > 0); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0; };
   const game = id => {
     const l = visits.find(x => x.id === id);
-    return l ? (l.home ? `${esc(TEAMS[l.away]?.short || '')} ${l.neutral ? 'vs' : '@'} ${esc(TEAMS[l.home]?.short || '')}` : 'Stadium visit') : '';
+    return l ? (l.home ? miniMatchup(l) : 'Stadium visit') : '';
   };
   const rows = list.map((r, i) => {
     const prev = list[i - 1];

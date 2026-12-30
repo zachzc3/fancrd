@@ -1,7 +1,7 @@
 // Bucket list cards and medals, shared by the bucket lists page, the profile and venue pages.
 import { VENUE_BY_ID } from '../data/venues.js';
 import { badgeArt, BADGE_ICON } from './badge-art.js';
-import { esc } from './ui.js';
+import { esc, venueLogos } from './ui.js';
 
 // Each list's medal uses Fancrd's badge artwork: frame by size, picture by kind of list
 export function bucketMedal(p, size = 64) {
@@ -31,7 +31,7 @@ export function bucketCard(p, { open = false } = {}) {
     </div>
     <details class="bucket__list"${open ? ' open' : ''}><summary>Show the ${p.venues.length} stadiums</summary>
       <div class="venue-checklist">${venues.map(v => `<a href="#/venue/${v.id}" class="${p.have.includes(v.id) ? 'seen' : ''}">
-        <span class="check">${p.have.includes(v.id) ? '✓' : ''}</span>${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div>
+        <span class="check">${p.have.includes(v.id) ? '✓' : ''}</span>${venueLogos(v)}${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div>
     </details>
   </article>`;
 }

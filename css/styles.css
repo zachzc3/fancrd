@@ -926,3 +926,11 @@ a.vs-bucket:hover > span:first-child { text-decoration: underline; }
 .lb-none { margin-top: 8px; }
 .lb-board { min-width: 0; }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Small team logos in lists and text */
+.mini-logo { width: 20px; height: 20px; object-fit: contain; vertical-align: -5px; flex: none; }
+.mini-logos { display: inline-flex; gap: 3px; align-items: center; vertical-align: middle; }
+.mini-logos:empty { display: none; }
+.mini-matchup { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.mini-matchup .mini-logo { width: 18px; height: 18px; }
+.fan-team { width: 22px; height: 22px; margin-left: -2px; }

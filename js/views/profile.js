@@ -3,7 +3,7 @@ import { TEAMS } from '../data/venues.js';
 import { BLOCKED_USERNAME_WORDS } from '../data/sample.js';
 import { computeStats, favoriteVenues } from '../stats.js';
 import { evaluateBadges } from '../badges-engine.js';
-import { esc, stars, iconSvg, ICON_IDS, teamChip, teamLogo, openModal, closeModal, toast } from '../components/ui.js';
+import { esc, stars, iconSvg, ICON_IDS, teamChip, teamLogo, miniLogo, openModal, closeModal, toast } from '../components/ui.js';
 import { fancrdCard, bindCards, CARD_FONTS } from '../components/card.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { mountVisitMap } from '../components/map.js';
@@ -137,7 +137,7 @@ function renderFollowing(el, people, view, page = 0) {
   if (view === 'list') {
     el.innerHTML = `<ul class="people-list">${people.map(p => `<li>
       <a class="avatar" href="#/u/${esc(p.username)}" style="--c1:${teamColor(p)}">${iconSvg(p.icon)}</a>
-      <a href="#/u/${esc(p.username)}"><b>${esc(p.displayName)}</b> <span class="muted">@${esc(p.username)}</span></a>
+      <a href="#/u/${esc(p.username)}"><b>${esc(p.displayName)}</b> <span class="muted">@${esc(p.username)}</span></a>${miniLogo(p.favoriteTeams?.[0], 'fan-team')}
       <span class="muted small">${p.stats.venues} venues</span></li>`).join('')}</ul>`;
     return;
   }

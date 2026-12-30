@@ -3,7 +3,7 @@ import { TEAMS, VENUES, VENUE_BY_ID, LEAGUES, venueLeagues, milesBetween } from 
 import { hydratePhotos } from '../photos.js';
 import { computeStats } from '../stats.js';
 import { evaluateBadges, DIFFICULTY_ORDER } from '../badges-engine.js';
-import { esc, teamChip, fmtDate } from '../components/ui.js';
+import { esc, teamChip, fmtDate, venueLogos } from '../components/ui.js';
 import { badgeTile } from './profile.js';
 import { bucketProgress } from '../data/bucket-lists.js';
 
@@ -72,7 +72,7 @@ export function renderPassport(root) {
       const shown = all.filter(v => !v.more || stats.venueCounts[v.id]);
       return `<div class="section"><div class="section__head"><h2>${l.name}</h2><span class="muted">${seen.length}/${all.length}</span></div>
         <div class="venue-checklist">${shown.map(v => `<a href="#/venue/${v.id}" class="${stats.venueCounts[v.id] ? 'seen' : ''}">
-          <span class="check">${stats.venueCounts[v.id] ? '✓' : ''}</span>${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div></div>`;
+          <span class="check">${stats.venueCounts[v.id] ? '✓' : ''}</span>${venueLogos(v)}${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div></div>`;
     }).join('')}
   </section>`;
 

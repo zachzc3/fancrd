@@ -2,7 +2,7 @@ import { getLogs, getProfile, getFriends } from '../store.js';
 import { VENUES, TEAMS, LEAGUES } from '../data/venues.js';
 import { computeStats, communityRating } from '../stats.js';
 import { evaluateBadges } from '../badges-engine.js';
-import { esc, iconSvg } from '../components/ui.js';
+import { esc, iconSvg, miniLogo, venueLogos } from '../components/ui.js';
 import { hydratePhotos } from '../photos.js';
 
 export function renderRankings(root) {
@@ -27,14 +27,14 @@ export function renderRankings(root) {
       <div class="section__head"><h2>Top ${l.name} venues</h2></div>
       ${(([top]) => top ? `<a class="rank-hero" href="#/venue/${top.v.id}" data-photo="${top.v.id}" style="--c1:${TEAMS[top.v.teams[0]]?.colors[0] || '#333'};--c2:${TEAMS[top.v.teams[0]]?.colors[1] || '#111'}"><span>No. 1 · ${esc(top.v.name)}</span></a>` : '')(topBy(l.id))}
       <ol class="rank-list">${topBy(l.id).map(({ v, r }, i) => `<li><span class="rank">${i + 1}</span>
-        <a href="#/venue/${v.id}">${esc(v.name)}</a><span class="rank-score">${r.avg.toFixed(1)}</span></li>`).join('')}</ol>
+        ${venueLogos(v)}<a href="#/venue/${v.id}">${esc(v.name)}</a><span class="rank-score">${r.avg.toFixed(1)}</span></li>`).join('')}</ol>
     </section>`).join('')}
     <section class="section rank-col">
       <div class="section__head"><h2>Most venues visited</h2><a href="#/leaderboards">All leaderboards →</a></div>
       <p class="muted small">You and the fans you follow</p>
       <ol class="rank-list">${fans.slice(0, 10).map((f, i) => `<li class="${f.isMe ? 'me' : ''}"><span class="rank">${i + 1}</span>
         <a class="avatar avatar--sm" href="${f.isMe ? '#/profile' : '#/u/' + f.username}" style="--c1:${TEAMS[f.favoriteTeams?.[0]]?.colors[0] || '#e30a0a'}">${iconSvg(f.icon)}</a>
-        <a href="${f.isMe ? '#/profile' : '#/u/' + f.username}">${esc(f.displayName)}</a><span class="rank-score">${f.stats.venues}</span></li>`).join('')}</ol>
+        <a href="${f.isMe ? '#/profile' : '#/u/' + f.username}">${esc(f.displayName)}</a>${miniLogo(f.favoriteTeams?.[0], 'fan-team')}<span class="rank-score">${f.stats.venues}</span></li>`).join('')}</ol>
     </section>
   </div>`;
   hydratePhotos(root);

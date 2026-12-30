@@ -1,7 +1,7 @@
 // App shell: hash router, header state, global search.
 import { initStore, onChange, isSignedIn, signOut, getProfile, getFriends, searchFans, isRecoveringPassword } from './store.js';
 import { VENUES, TEAMS } from './data/venues.js';
-import { esc, closeModal, toast } from './components/ui.js';
+import { esc, closeModal, toast, miniLogo, venueLogos } from './components/ui.js';
 import { renderHome } from './views/home.js';
 import { renderProfile, renderFriendProfile } from './views/profile.js';
 import { renderPassport } from './views/passport.js';
@@ -96,11 +96,11 @@ searchInput.addEventListener('input', async () => {
   const q = raw.toLowerCase();
   if (q.length < 2) { searchResults.hidden = true; return; }
   const venues = VENUES.filter(v => `${v.name} ${v.city} ${v.state}`.toLowerCase().includes(q)).slice(0, 5)
-    .map(v => `<a href="#/venue/${v.id}"><span class="tag">Venue</span>${esc(v.name)} <small>${esc(v.city)}, ${esc(v.state)}</small></a>`);
+    .map(v => `<a href="#/venue/${v.id}"><span class="tag">Venue</span>${venueLogos(v)} ${esc(v.name)} <small>${esc(v.city)}, ${esc(v.state)}</small></a>`);
   const teams = Object.values(TEAMS).filter(t => t.name.toLowerCase().includes(q)).slice(0, 5)
     .map(t => {
       const v = VENUES.find(x => x.teams.includes(t.id));
-      return `<a href="#/venue/${v.id}"><span class="tag">${t.league}</span>${esc(t.name)} <small>${esc(v.name)}</small></a>`;
+      return `<a href="#/venue/${v.id}"><span class="tag">${t.league}</span>${miniLogo(t.id)} ${esc(t.name)} <small>${esc(v.name)}</small></a>`;
     });
   const draw = fans => {
     const rows = [...venues, ...teams, ...fans];

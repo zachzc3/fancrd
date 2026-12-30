@@ -77,6 +77,20 @@ export function teamChip(teamId, { size = '' } = {}) {
     + `<b>${esc(t.short)}</b></span>`;
 }
 
+// A small inline team logo for lists and text, with the team's name on hover. Nothing shows if
+// the file is missing.
+export const miniLogo = (teamId, cls = '') => (TEAMS[teamId]
+  ? `<img class="mini-logo${cls ? ' ' + cls : ''}" src="${teamLogo(teamId)}" alt="" title="${esc(TEAMS[teamId].name)}" loading="lazy" onerror="this.remove()">`
+  : '');
+
+// The logos of the teams that call a venue home (up to two), for venue lists
+export const venueLogos = (v, n = 2) => `<span class="mini-logos">${(v?.teams || []).slice(0, n).map(t => miniLogo(t)).join('')}</span>`;
+
+// "MTL @ CHI" with each team's logo before its code
+export const miniMatchup = log => (log?.home
+  ? `<span class="mini-matchup">${miniLogo(log.away)}${esc(TEAMS[log.away]?.short || '')} ${log.neutral ? 'vs' : '@'} ${miniLogo(log.home)}${esc(TEAMS[log.home]?.short || '')}</span>`
+  : '');
+
 let modalEl;
 export function openModal(html, { onMount, wide = false } = {}) {
   closeModal();
