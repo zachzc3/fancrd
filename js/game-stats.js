@@ -248,7 +248,7 @@ const fact = (el, key, big, small, href) => {
   box.querySelector('small').innerHTML = href ? `<a href="${href}">${small}</a>` : small;
 };
 
-// Looks up crowds and weather for the fan's games (outdoor ones, newest 40) and fills the facts
+// Looks up crowds and weather for the fan's games (outdoor ones, newest 25) and fills the facts
 export async function fillStands(root, logs) {
   const el = root.querySelector('[data-stands]');
   if (!el) return;
@@ -256,7 +256,7 @@ export async function fillStands(root, logs) {
   const crowds = await Promise.all(games.map(async l => ({ l, n: await crowdFor(l) })));
   const top = crowds.filter(x => x.n).sort((a, b) => b.n - a.n)[0];
   fact(el, 'crowd', top && top.n.toLocaleString('en-US'), top && `${esc(shortVenue(top.l.venue))}, ${top.l.date.slice(0, 4)}`, top && `#/venue/${top.l.venue}`);
-  const outdoor = logs.filter(l => roofOf(l) === 'open').slice(0, 40);
+  const outdoor = logs.filter(l => roofOf(l) === 'open').slice(0, 25);
   const weather = (await Promise.all(outdoor.map(async l => ({ l, w: await weatherFor(l) })))).filter(x => x.w);
   if (weather.length < 2) { fact(el, 'cold'); fact(el, 'hot'); return; }
   weather.sort((a, b) => a.w.temp - b.w.temp);

@@ -753,7 +753,7 @@ a.recap-card:hover { border-color: var(--red); }
 .venue-banner, .recap-hero__text { --text: #f5f5f5; --muted: #c9c9c9; --text-2: #e0e0e0; --surface: #303030; --surface-2: #3a3a3a; --line: #5a5a5a; color: var(--text); }
 
 /* ---------- Game day panel on a ticket stub ---------- */
-.gameday { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.gameday { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0 16px; }
 .gameday__cell { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .gameday__k { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .gameday__v { font-family: var(--display); font-size: 1.35rem; line-height: 1.2; }

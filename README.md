@@ -39,6 +39,8 @@ Then open http://localhost:8123/
 | `js/views/recap.js` | Year in review (`#/recap`, `#/recap/2025`) |
 | `js/views/rivalries.js`, `js/data/rivalries.js` | Rivalry polls (`#/rivalries`); picks are kept in the browser, vote totals are samples |
 | `js/components/badge-art.js`, `js/views/badges.js` | Fancrd's own badge artwork (SVG, drawn in code) and the badge gallery (`#/badges`) |
+| `js/game-stats.js` | Game-day stats: your team's record, weather at the venue (Open-Meteo, looked up in the browser and cached) and the crowd from the game files |
+| `js/views/plan.js`, `js/components/plans.js`, `js/data/sample-plans.js` | Planning to go (`#/plan`): upcoming games you and the fans you follow plan to attend. Needs `supabase/migrations/2026-12-30-plans.sql` |
 | `js/views/credits.js` | Photo and data credits (`#/credits`); `#/credits?audit` shows every venue's photo as a tile |
 | `data/games/` | Game files the autofill reads, built by `scripts/build_games.py` (see below) |
 | `img/logos/` | Team logos, `<team id>.png`, 96px |
