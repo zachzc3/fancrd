@@ -7,7 +7,8 @@ import { esc } from './ui.js';
 export function bucketMedal(p, size = 64) {
   const id = `bucket-${p.id}`;
   BADGE_ICON[id] ||= p.icon;
-  return `<span class="bucket__medal${p.done ? ' is-done' : ''}">${badgeArt({ id, name: p.name, difficulty: p.difficulty, league: p.league }, { size })}</span>`;
+  // Decorative: the list's name is always written beside it
+  return `<span class="bucket__medal${p.done ? ' is-done' : ''}" aria-hidden="true">${badgeArt({ id, name: p.name, difficulty: p.difficulty, league: p.league }, { size, title: false })}</span>`;
 }
 
 const pct = p => Math.round((p.have.length / p.venues.length) * 100);
@@ -38,4 +39,4 @@ export function bucketCard(p, { open = false } = {}) {
 // A one-line row for the profile and venue pages, linking to the list on the bucket lists page
 export const bucketRow = (p, { jump = false } = {}) => `<a class="bucket-row${p.done ? ' bucket-row--done' : ''}" href="#/bucket-lists?list=${p.id}"${jump ? ` data-jump="${p.id}"` : ''}>
   ${bucketMedal(p, 44)}
-  <span class="bucket-row__body"><b>${esc(p.name)}</b>${bucketBar(p)}<small class="muted">${p.have.length} of ${p.venues.length}${p.done ? ' · Completed' : ` · ${p.left.length} to go`}</small></span></a>`;
+  <span class="bucket-row__body"><b>${esc(p.name)}</b>${bucketBar(p).replace('role="progressbar"', 'aria-hidden="true"')}<small class="muted">${p.have.length} of ${p.venues.length}${p.done ? ' · Completed' : ` · ${p.left.length} to go`}</small></span></a>`;
