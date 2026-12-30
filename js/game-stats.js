@@ -214,7 +214,7 @@ export function standsSection(logs, favorites = [], { mine = true } = {}) {
   const rec = fanRecord(logs, favorites);
   const games = logs.filter(l => l.home).length;
   if (!games) return '';
-  const you = mine ? 'you' : 'they';
+  const you = mine ? 'you' : 'them';
   const teamRows = rec.byTeam.map(t => `<li><span class="stands__team">${teamChip(t.team, { size: 'sm' })}${esc(TEAMS[t.team]?.name || '')}</span>
     <b>${recordText(t)}</b><small class="muted">${pct(t)}%</small></li>`).join('');
   const streak = rec.streak && rec.streak.count > 1
