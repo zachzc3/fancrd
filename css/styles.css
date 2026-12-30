@@ -472,6 +472,8 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 /* Google sign-in + username prompt */
 [data-google] { margin: 18px 0 14px; }
 [data-google][hidden] { display: none; }
+/* A hidden button stays hidden even where a class sets its display (the venue list's Show more) */
+.btn[hidden] { display: none; }
 .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin-top: 14px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .next-up--button { width: 100%; text-align: left; color: inherit; font: inherit; cursor: pointer; }
