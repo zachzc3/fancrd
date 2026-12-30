@@ -23,7 +23,7 @@ function countdown(date) {
 }
 
 const faces = fans => `<span class="plan__faces">${fans.slice(0, 4).map(f => `<a class="avatar avatar--sm" href="#/u/${esc(f.username)}" style="--c1:${teamColor(f)}" title="@${esc(f.username)}">${iconSvg(f.icon)}</a>`).join('')}</span>`;
-const names = fans => fans.map(f => `<a href="#/u/${esc(f.username)}">${esc(f.displayName.split(' ')[0])}</a>`);
+const names = fans => fans.map(f => `<a href="#/u/${esc(f.username)}">${esc(f.displayName)}</a>`);
 const listNames = parts => (parts.length <= 2 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 // One card per game. mine: your own plan (or null); friends: fans you follow going to the same game.
@@ -33,10 +33,11 @@ function planCard(game, mine, friends, { showVenue = true } = {}) {
   const past = game.date < today();
   const logged = past && getLogs().some(l => l.venue === game.venue && l.date === game.date);
   const who = mine
-    ? friends.length ? `You and ${listNames(names(friends))} ${friends.length > 1 ? 'are' : 'is'} going` : "You're going"
+    ? friends.length ? `You and ${listNames(names(friends))} are going` : "You're going"
     : `${listNames(names(friends))} ${friends.length > 1 ? 'are' : 'is'} going`;
   let actions = '';
-  if (mine && past && !logged) actions = `<a class="btn btn--primary btn--sm" href="#/log?venue=${esc(game.venue)}&date=${game.date}">Did you go? Log it</a><button class="btn btn--ghost btn--sm" type="button" data-unplan="${esc(mine.id)}">Remove</button>`;
+  if (mine && !isSignedIn()) actions = '';
+  else if (mine && past && !logged) actions = `<a class="btn btn--primary btn--sm" href="#/log?venue=${esc(game.venue)}&date=${game.date}">Did you go? Log it</a><button class="btn btn--ghost btn--sm" type="button" data-unplan="${esc(mine.id)}">Remove</button>`;
   else if (mine && !past) actions = `<button class="btn btn--ghost btn--sm" type="button" data-unplan="${esc(mine.id)}">Not going</button>`;
   else if (!mine && !past) actions = `<button class="btn btn--primary btn--sm" type="button" data-join="${esc(gameKey(game))}">I'm going too</button>`;
   const outdoor = roofOf(game) !== 'indoor';
