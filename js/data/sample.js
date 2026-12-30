@@ -1,3 +1,5 @@
+import { GENERATED_FRIEND_LOGS } from './sample-friend-logs.js';
+
 // Sample data for the preview. Not real users; scores are illustrative.
 
 export const SAMPLE_USER = {
@@ -40,7 +42,7 @@ export const SAMPLE_LOGS = [
   { id: 's17', league: 'MLB', date: '2026-05-27', time: '19:05', venue: 'wrigley', home: 'mlb-chc', away: 'mlb-stl', homeScore: 8, awayScore: 3, doubleheader: true, with: [], gameRating: 3, rating: r(5, 4, 4, 3, 2, 5), notes: 'Game 2. Worth it.' },
 ];
 
-// People the sample user follows. Stats are summaries only (no logs) in the preview.
+// People the sample user follows. Their stats are worked out from SAMPLE_FRIEND_LOGS below.
 const F = (username, displayName, team, icon, cardFont, games, venues, teams, badges) =>
   ({ username, displayName, favoriteTeams: [team], icon, cardFont, stats: { games, venues, teams, badges } });
 
@@ -62,14 +64,23 @@ export const SAMPLE_FRIENDS = [
 // Placeholder list; replace with a maintained blocklist before launch.
 export const BLOCKED_USERNAME_WORDS = ['admin', 'administrator', 'moderator', 'fancrd', 'official', 'support', 'staff'];
 
-// Game logs for two sample friends, so fan vs. fan has something to compare in the preview.
+// Game logs for the sample friends, so fan vs. fan and the leaderboards have something to work with.
 // Games the sample user went with them are copied from SAMPLE_LOGS; the rest are real games.
 const shared = (ids, extra = {}) => SAMPLE_LOGS.filter(l => ids.includes(l.id))
   .map(l => ({ ...l, id: `${extra.prefix}-${l.id}`, with: ['samrivera'], notes: '' }));
 const g = (id, league, date, venue, away, home, awayScore, homeScore, gameRating, more = {}) =>
   ({ id, league, date, time: '', venue, home, away, homeScore, awayScore, with: [], gameRating, rating: r(4, 4, 4, 3, 3, 3), notes: '', ...more });
 
+// The other sample friends: real games picked by scripts/make_sample_fans.py, plus the games they went to with the sample user
+const SHARED_WITH_SAM = { tdavis: ['s4'], mkim: ['s3', 's15'], priya: ['s7'], chrisw: ['s8', 's9'], nate: ['s18', 's19'], lena: ['s12', 's13'], bigtom: ['s14'] };
+const generated = Object.fromEntries(Object.entries(GENERATED_FRIEND_LOGS).map(([u, rows]) => [u, [
+  ...shared(SHARED_WITH_SAM[u] || [], { prefix: u }),
+  ...rows.map(([league, date, venue, away, home, awayScore, homeScore, flags], i) =>
+    g(`${u}-${i}`, league, date, venue, away, home, awayScore, homeScore, 3 + ((i * 7 + u.length) % 3), { neutral: !!(flags & 1), extra: !!(flags & 2) })),
+]]));
+
 export const SAMPLE_FRIEND_LOGS = {
+  ...generated,
   jordanp: [
     ...shared(['s1', 's4', 's10', 's15', 's20'], { prefix: 'jp' }),
     g('jp1', 'MLB', '2025-03-27', 'chase-field', 'mlb-chc', 'mlb-ari', 10, 6, 4, { openingDay: true }),

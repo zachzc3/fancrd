@@ -17,6 +17,7 @@ import { renderBadges } from './views/badges.js';
 import { renderPlan } from './views/plan.js';
 import { renderBucketLists } from './views/bucket-lists.js';
 import { renderCompare } from './views/compare.js';
+import { renderLeaderboards } from './views/leaderboards.js';
 
 const app = document.getElementById('app');
 
@@ -28,6 +29,7 @@ const ROUTES = [
   [/^\/venues$/, renderVenues, 'venues'],
   [/^\/venue\/([\w-]+)$/, renderVenue, 'venues'],
   [/^\/rankings$/, renderRankings, 'rankings'],
+  [/^\/leaderboards$/, renderLeaderboards, 'rankings'],
   [/^\/signin$/, renderSignIn, ''],
   [/^\/join$/, renderJoin, ''],
   [/^\/log$/, renderLog, ''],

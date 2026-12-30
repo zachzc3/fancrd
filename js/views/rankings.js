@@ -21,7 +21,7 @@ export function renderRankings(root) {
 
   root.innerHTML = `
   <section class="page-head"><h1>Rankings</h1><p class="muted">Community venue ratings and the fans who've been everywhere. (Sample numbers.)</p>
-    <p><a class="btn btn--ghost" href="#/rivalries">Rivalry polls: who wins the next one? →</a></p></section>
+    <p class="btn-row"><a class="btn btn--ghost" href="#/leaderboards">Leaderboards: who has been everywhere? →</a> <a class="btn btn--ghost" href="#/rivalries">Rivalry polls: who wins the next one? →</a></p></section>
   <div class="rank-grid">
     ${LEAGUES.map(l => `<section class="section rank-col">
       <div class="section__head"><h2>Top ${l.name} venues</h2></div>
@@ -30,8 +30,9 @@ export function renderRankings(root) {
         <a href="#/venue/${v.id}">${esc(v.name)}</a><span class="rank-score">${r.avg.toFixed(1)}</span></li>`).join('')}</ol>
     </section>`).join('')}
     <section class="section rank-col">
-      <div class="section__head"><h2>Most venues visited</h2><span class="muted">You + following</span></div>
-      <ol class="rank-list">${fans.map((f, i) => `<li class="${f.isMe ? 'me' : ''}"><span class="rank">${i + 1}</span>
+      <div class="section__head"><h2>Most venues visited</h2><a href="#/leaderboards">All leaderboards →</a></div>
+      <p class="muted small">You and the fans you follow</p>
+      <ol class="rank-list">${fans.slice(0, 10).map((f, i) => `<li class="${f.isMe ? 'me' : ''}"><span class="rank">${i + 1}</span>
         <a class="avatar avatar--sm" href="${f.isMe ? '#/profile' : '#/u/' + f.username}" style="--c1:${TEAMS[f.favoriteTeams?.[0]]?.colors[0] || '#e30a0a'}">${iconSvg(f.icon)}</a>
         <a href="${f.isMe ? '#/profile' : '#/u/' + f.username}">${esc(f.displayName)}</a><span class="rank-score">${f.stats.venues}</span></li>`).join('')}</ol>
     </section>

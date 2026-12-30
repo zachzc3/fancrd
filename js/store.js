@@ -520,3 +520,47 @@ export async function searchFans(query) {
     .limit(5).then(check);
   return rows.map(r => ({ username: r.username, displayName: r.display_name }));
 }
+
+// ---------------------------------------------------------------------------
+// Leaderboards
+// ---------------------------------------------------------------------------
+
+// The fans the leaderboards rank, each with their logs. Signed out: the sample user and sample friends.
+// Following: you and the fans you follow, from what's already loaded. Everyone: every public profile
+// with its logs, read page by page (the database only returns public fans' logs, so private fans
+// never appear). Reading every log in the browser is fine while the site is small; past MAX_LOG_ROWS
+// the boards only count the rows read, and a database view would be the next step.
+const PAGE = 1000;
+const MAX_LOG_ROWS = 20000;
+export const leaderboardCapacity = MAX_LOG_ROWS;
+
+export async function fetchLeaderboardFans(scope = 'everyone') {
+  if (!isSignedIn()) {
+    return [{ fan: SAMPLE_USER, logs: SAMPLE_LOGS, isMe: true },
+      ...sampleFriends().map(f => ({ fan: f, logs: SAMPLE_FRIEND_LOGS[f.username] || [] }))];
+  }
+  const mine = { fan: me, logs, isMe: true };
+  if (scope === 'following') {
+    const byFan = {};
+    followingLogs.forEach(l => { (byFan[l.fan?.id] ||= []).push(l); });
+    return [mine, ...following.filter(f => !f.isPrivate).map(f => ({ fan: f, logs: byFan[f.id] || [] }))];
+  }
+  const fans = [];
+  for (let from = 0; ; from += PAGE) {
+    const rows = await db.from('profiles').select('*').eq('is_private', false).order('id').range(from, from + PAGE - 1).then(check);
+    fans.push(...rows.map(rowToFan));
+    if (rows.length < PAGE) break;
+  }
+  const byUser = {};
+  let read = 0;
+  for (let from = 0; from < MAX_LOG_ROWS; from += PAGE) {
+    const rows = await db.from('logs')
+      .select('id, user_id, league, venue_id, game_date, start_time, home_team, away_team, home_score, away_score, neutral, extra, doubleheader, opening_day')
+      .order('id').range(from, from + PAGE - 1).then(check);
+    rows.forEach(r => { (byUser[r.user_id] ||= []).push(rowToLog(r)); });
+    read += rows.length;
+    if (rows.length < PAGE) break;
+  }
+  const entries = fans.filter(f => f.id !== me.id).map(f => ({ fan: f, logs: byUser[f.id] || [] }));
+  return Object.assign([mine, ...entries], { truncated: read >= MAX_LOG_ROWS });
+}
