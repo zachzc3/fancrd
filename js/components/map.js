@@ -25,14 +25,16 @@ export function mountVisitMap(el, logs, { mode = 'pins' } = {}) {
     Object.entries(counts).forEach(([id, n]) => {
       const v = VENUE_BY_ID[id];
       if (!v) return;
-      const tip = `<b>${esc(v.name)}</b><br>${esc(v.city)}, ${esc(v.state)}<br>${n} visit${n > 1 ? 's' : ''}`;
+      const tip = `<b>${esc(v.name)}</b><br>${esc(v.city)}, ${esc(v.state)}<br>${n} visit${n > 1 ? 's' : ''}<br><span class="map-tip__go">Open the venue page →</span>`;
+      // A pin opens the stadium's own page
+      const go = () => { location.hash = `#/venue/${id}`; };
       if (m === 'heat') {
         const t = n / max;
         L.circle([v.lat, v.lng], { radius: 60000 + 140000 * t, stroke: false, fillColor: '#e30a0a', fillOpacity: 0.25 + 0.45 * t })
-          .bindTooltip(tip).addTo(layer);
+          .bindTooltip(tip).on('click', go).addTo(layer);
       } else {
-        L.circleMarker([v.lat, v.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#e30a0a', fillOpacity: 1 })
-          .bindTooltip(tip).addTo(layer);
+        L.circleMarker([v.lat, v.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#e30a0a', fillOpacity: 1, className: 'map-pin' })
+          .bindTooltip(tip).on('click', go).addTo(layer);
       }
     });
   };

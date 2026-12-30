@@ -813,3 +813,10 @@ a.recap-card:hover { border-color: var(--red); }
 .season-game__new { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--green); color: #fff; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; vertical-align: 1px; }
 .head-links { display: inline-flex; gap: 14px; }
 .season-link { display: inline-block; margin: 6px 14px 0 0; color: var(--text-2); }
+
+/* ---------- Links to venue pages ---------- */
+.stub__venue { display: block; color: inherit; text-decoration: none; }
+.stub__venue:hover { text-decoration: underline; }
+.stub-detail__head a[data-venue-link] { color: inherit; }
+.map .map-pin, .map .leaflet-interactive { cursor: pointer; }
+.map-tip__go { color: #c00; font-weight: 600; font-size: 11px; }

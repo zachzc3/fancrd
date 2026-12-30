@@ -59,11 +59,11 @@ export function ticketStub(log) {
   const v = VENUE_BY_ID[log.venue];
   const d = new Date(log.date + 'T12:00:00');
   return `
-  <button class="stub" type="button" data-log="${log.id}">
+  <div class="stub" role="button" tabindex="0" data-log="${log.id}" aria-label="Open this ticket stub">
     <div class="stub__main">
       <div class="stub__top"><span class="stub__league">${esc(log.league || '')}</span><span class="stub__attended">✓ Attended</span>${log.doubleheader ? '<span class="stub__tag">DH</span>' : ''}${log.openingDay ? '<span class="stub__tag">Opening Day</span>' : ''}</div>
       <div class="stub__matchup">${matchup(log)}</div>
-      <div class="stub__venue">${esc(v?.name)}</div>
+      <a class="stub__venue" href="#/venue/${esc(log.venue)}" data-venue-page>${esc(v?.name)}</a>
       <div class="stub__meta">${esc(v?.city)}, ${esc(v?.state)}${log.time ? ' · ' + fmtTime(log.time) : ''}</div>
     </div>
     <div class="stub__tear">
@@ -72,13 +72,17 @@ export function ticketStub(log) {
       <div class="stub__yr">${d.getFullYear()}</div>
       ${log.gameRating ? stars(log.gameRating) : ''}
     </div>
-  </button>`;
+  </div>`;
 }
 
 // favorites: the stub owner's favorite teams, for "your team" in the game-day panel
 export function bindStubs(root, getLog, { editable = isSignedIn(), favorites } = {}) {
   root.querySelectorAll('[data-log]').forEach(el => {
-    el.addEventListener('click', () => openStubDetail(getLog(el.dataset.log), editable, favorites));
+    // The stadium name is its own link to the venue page; anywhere else opens the stub
+    el.addEventListener('click', e => { if (!e.target.closest('[data-venue-page]')) openStubDetail(getLog(el.dataset.log), editable, favorites); });
+    el.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); openStubDetail(getLog(el.dataset.log), editable, favorites); }
+    });
   });
 }
 
@@ -95,7 +99,7 @@ export function openStubDetail(log, editable = isSignedIn(), favorites = getProf
       <div class="stub-detail__head">
         <div class="eyebrow">${esc(log.league || '')} · ${fmtDate(log.date)}${log.time ? ' · ' + fmtTime(log.time) : ''}</div>
         <h2>${esc(title)}</h2>
-        <div class="muted">${esc(v?.name)} — ${esc(v?.city)}, ${esc(v?.state)}${log.homeScore != null ? ` · Final ${log.awayScore}–${log.homeScore}` : ''}</div>
+        <div class="muted"><a href="#/venue/${esc(log.venue)}" data-venue-link>${esc(v?.name)}</a> — ${esc(v?.city)}, ${esc(v?.state)}${log.homeScore != null ? ` · Final ${log.awayScore}–${log.homeScore}` : ''}</div>
       </div>
       ${gameDayPanel(log, favorites)}
       <div class="stub-detail__grid">
@@ -125,7 +129,7 @@ export function openStubDetail(log, editable = isSignedIn(), favorites = getProf
     wide: true,
     onMount: m => {
       fillGameDay(m, log);
-      m.querySelector('[data-venue-link]').addEventListener('click', () => closeModal());
+      m.querySelectorAll('[data-venue-link]').forEach(a => a.addEventListener('click', () => closeModal()));
       if (!editable) return;
       bindStars(m, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
       bindVenueRating(m, rating);
