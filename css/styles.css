@@ -689,3 +689,6 @@ a.recap-card:hover { border-color: var(--red); }
 .badge-detail h2 { margin: 6px 0 2px; }
 .badge-detail__got { color: var(--green); font-weight: 700; }
 @media (max-width: 560px) { .badge-gallery { grid-template-columns: repeat(2, 1fr); } .badge-gallery__item .badge-art { width: 92px; height: 92px; } }
+
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
