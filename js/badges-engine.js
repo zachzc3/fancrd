@@ -3,6 +3,7 @@
 // return { pending: true } and show as "Tracking soon".
 import { BADGES } from './data/badges.js';
 import { TEAMS, VENUES, VENUE_BY_ID, SPORT_OF, milesBetween, venueTzOffsetFromET } from './data/venues.js';
+import { BUCKET_BY_ID } from './data/bucket-lists.js';
 
 const MLB_CENTRAL = ['progressive', 'comerica', 'kauffman', 'target-field', 'rate-field', 'wrigley', 'american-family', 'busch', 'great-american', 'pnc'];
 const COLONIES = ['NH', 'MA', 'RI', 'CT', 'NY', 'NJ', 'PA', 'DE', 'MD', 'VA', 'NC', 'SC', 'GA'];
@@ -136,8 +137,10 @@ const RULES = {
   'buzzer-beater': c => ({ earned: c.scored.some(g => Math.abs(g.homeScore - g.awayScore) === 1) }),
   'bucket-fest': c => ({ earned: c.scored.some(g => Math.max(g.homeScore, g.awayScore) >= 130) }),
   'court-and-field': c => ({ earned: c.nba.some(n => c.games.some(g => g.league !== 'NBA' && g.date === n.date)) }),
-  // Not yet tracked: need the full SEC venue list and team schedules
-  // 'it-just-means-more', 'season-ticket'
+  // Every SEC home stadium, from the conference bucket list
+  'it-just-means-more': c => all(c.venueIds, BUCKET_BY_ID['cfb-sec'].venues),
+  // Not yet tracked: needs team schedules
+  // 'season-ticket'
 };
 
 export function evaluateBadges(logs, profile) {

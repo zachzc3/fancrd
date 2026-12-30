@@ -5,6 +5,7 @@ import { computeStats } from '../stats.js';
 import { evaluateBadges, DIFFICULTY_ORDER } from '../badges-engine.js';
 import { esc, teamChip, fmtDate } from '../components/ui.js';
 import { badgeTile } from './profile.js';
+import { bucketProgress } from '../data/bucket-lists.js';
 
 export function renderPassport(root) {
   const me = getProfile();
@@ -12,6 +13,7 @@ export function renderPassport(root) {
   const stats = computeStats(logs);
   const badges = evaluateBadges(logs, me);
   const earnedCount = badges.filter(b => b.earned).length;
+  const buckets = bucketProgress(logs);
   const filters = { status: 'all', league: 'all', difficulty: 'all' };
 
   // Suggest a featured venue or a team's home, not an old neutral site
@@ -29,6 +31,7 @@ export function renderPassport(root) {
       <div><b>${earnedCount}<small>/${badges.length}</small></b><span>Badges</span></div>
       <div><b>${stats.venues}<small>/${VENUES.length}</small></b><span>Venues</span></div>
       <div><b>${stats.teams}<small>/${Object.keys(TEAMS).length}</small></b><span>Teams</span></div>
+      <a href="#/bucket-lists"><b>${buckets.filter(p => p.done).length}<small>/${buckets.length}</small></b><span>Bucket lists</span></a>
     </div>
   </section>
   ${nextUp ? `<a class="next-up" href="#/venue/${nextUp.id}"><span class="eyebrow">Closest venue you haven't visited</span>
@@ -38,6 +41,7 @@ export function renderPassport(root) {
     <button class="on" data-tab="badges" type="button">Badges</button>
     <button data-tab="teams" type="button">Teams seen</button>
     <button data-tab="venues" type="button">Venues</button>
+    <a href="#/bucket-lists">Bucket lists →</a>
   </div>
 
   <section data-panel="badges">

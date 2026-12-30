@@ -10,6 +10,8 @@ import { mountVisitMap } from '../components/map.js';
 import { badgeArt } from '../components/badge-art.js';
 import { standsSection, fillStands } from '../game-stats.js';
 import { plansSection, bindPlans } from '../components/plans.js';
+import { bucketProgress, closestToDone } from '../data/bucket-lists.js';
+import { bucketRow } from '../components/bucket.js';
 
 const USERNAME_COOLDOWN_DAYS = 30;
 const teamColor = p => TEAMS[p.favoriteTeams?.[0]]?.colors[0] || '#e30a0a';
@@ -22,6 +24,17 @@ export function badgeTile(b) {
     <div class="badge__meta">${esc(b.league)} · ${esc(b.difficulty)}</div>
     ${prog}
   </div>`;
+}
+
+// Medals earned first, then the lists closest to done, three rows in all
+function bucketSection(logs) {
+  const progress = bucketProgress(logs);
+  const rows = [...progress.filter(p => p.done), ...closestToDone(progress)].slice(0, 3);
+  return `<section class="section">
+    <div class="section__head"><h2>Bucket lists</h2><a href="#/bucket-lists">All ${progress.length} lists →</a></div>
+    ${rows.length ? `<div class="bucket-rows">${rows.map(p => bucketRow(p)).join('')}</div>`
+      : '<p class="muted">Log a game to start on <a href="#/bucket-lists">your first bucket list</a>, like every MLB ballpark or every SEC stadium.</p>'}
+  </section>`;
 }
 
 export function renderProfile(root) {
@@ -63,6 +76,8 @@ export function renderProfile(root) {
     <div class="section__head"><h2>Badge showcase</h2><a href="#/passport">All ${badges.length} badges →</a></div>
     <div class="badge-row">${shown.map(badgeTile).join('') || '<p class="muted">Log a game to start earning badges.</p>'}</div>
   </section>
+
+  ${bucketSection(logs)}
 
   ${plansSection({ where: 'profile' })}
 

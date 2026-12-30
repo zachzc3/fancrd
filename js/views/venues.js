@@ -9,6 +9,18 @@ import { hydratePhotos, venueSummary } from '../photos.js';
 import { RIVALRIES } from '../data/rivalries.js';
 import { rivalryCard, bindRivalries, rivalryVenue } from './rivalries.js';
 import { plansSection, bindPlans } from '../components/plans.js';
+import { bucketProgress, listsWithVenue } from '../data/bucket-lists.js';
+import { bucketRow } from '../components/bucket.js';
+
+// The bucket lists this stadium counts toward, with the fan's progress on each
+function bucketOnVenue(v) {
+  const ids = new Set(listsWithVenue(v.id).map(l => l.id));
+  if (!ids.size) return '';
+  const rows = bucketProgress(getLogs()).filter(p => ids.has(p.id));
+  return `<section class="section"><div class="section__head"><h2>Bucket lists</h2><a href="#/bucket-lists">All lists →</a></div>
+    <p class="muted small">A visit here counts toward ${rows.length === 1 ? 'this list' : `these ${rows.length} lists`}.</p>
+    <div class="bucket-rows">${rows.map(p => bucketRow(p)).join('')}</div></section>`;
+}
 
 export function renderVenues(root) {
   const visited = new Set(getLogs().map(l => l.venue));
@@ -99,6 +111,7 @@ export function renderVenue(root, id) {
     <div class="section__head"><h2>Your visits</h2><span class="muted">${mine.length}</span></div>
     <div class="stub-list">${mine.map(ticketStub).join('') || '<p class="muted">You haven’t logged this venue yet.</p>'}</div>
   </section>
+  ${bucketOnVenue(v)}
   ${plansSection({ where: 'venue', venue: v.id })}
   ${myRatings(v, mine)}
   ${rivalriesHere(v)}
