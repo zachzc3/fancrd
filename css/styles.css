@@ -308,7 +308,7 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 
 /* Filters, segmented controls */
 .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
-.filters input, .filters select, .form input, .form select, .form textarea {
+.filters input, .filters select, .form input, .form select, .form textarea, .season-controls select {
   background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
 .filters input { flex: 1; min-width: 180px; }
 .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
