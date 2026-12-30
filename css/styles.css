@@ -691,7 +691,7 @@ a.recap-card:hover { border-color: var(--red); }
 .rivalry__picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rivalry__pick { display: flex; align-items: center; gap: 8px; background: var(--bg, #161616); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: 600 13px var(--body); padding: 8px 10px; cursor: pointer; text-align: left; min-width: 0; }
 .rivalry__pick img { width: 26px; height: 26px; object-fit: contain; flex: none; background: #fff; border-radius: 50%; padding: 2px; }
-.rivalry__pick span { flex: 1; line-height: 1.25; overflow-wrap: anywhere; }
+.rivalry__pick span { flex: 1; line-height: 1.25; overflow-wrap: break-word; min-width: 0; }
 .rivalry__pick b { font-size: 13px; }
 .rivalry__pick:hover { border-color: var(--muted); }
 .rivalry__pick.is-picked { border-color: var(--text); background: color-mix(in srgb, var(--c1) 45%, var(--bg)); }
@@ -746,3 +746,6 @@ a.recap-card:hover { border-color: var(--red); }
 :root[data-theme="light"] .badge-gallery__item { box-shadow: 0 1px 2px rgba(60, 45, 20, .06); }
 :root[data-theme="light"] .badge--locked .badge-art { filter: grayscale(1) brightness(1.1) contrast(.8); opacity: .55; }
 :root[data-theme="light"] .rivalry__pick.is-picked { color: var(--text); background: color-mix(in srgb, var(--c1) 18%, #fff); }
+/* The map tiles are darkened for dark mode; in light mode show them as drawn, slightly muted */
+:root[data-theme="light"] .map .leaflet-tile-pane { filter: saturate(.55) contrast(.95); }
+:root[data-theme="light"] .map { background: var(--bg-2); }
