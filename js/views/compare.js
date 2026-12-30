@@ -74,7 +74,7 @@ function draw(root, me, them, { sample }) {
   rows.forEach(([, a, b]) => wins[a === b ? 'tie' : a > b ? 'me' : 'them']++);
   const verdict = wins.me === wins.them
     ? `Dead even: ${wins.me} categories each${wins.tie ? `, ${wins.tie} tied` : ''}.`
-    : `${wins.me > wins.them ? names.me : names.them} ${wins.me > wins.them && !sample ? 'lead' : 'leads'} ${Math.max(wins.me, wins.them)} of ${rows.length} categories.`;
+    : `${wins.me > wins.them ? names.me : names.them} ${wins.me > wins.them && !sample ? 'lead' : 'leads'} ${Math.max(wins.me, wins.them) === rows.length ? `all ${rows.length}` : `${Math.max(wins.me, wins.them)} of ${rows.length}`} categories.`;
   const buckets = me.buckets.map((p, i) => ({ me: p, them: them.buckets[i] }))
     .filter(x => x.me.have.length || x.them.have.length)
     .sort((x, y) => (y.me.have.length + y.them.have.length) / y.me.venues.length - (x.me.have.length + x.them.have.length) / x.me.venues.length)
