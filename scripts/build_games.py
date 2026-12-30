@@ -11,10 +11,11 @@ Reads the data the sims already downloaded:
 
 Only games played at a Fancrd venue (js/data/venues.js and the generated js/data/venues-cfb.js) are kept, filed by the calendar year of the
 game date, so the browser fetches one small file per lookup. Each game is an array:
-  [MM-DD, venue id, away, home, away score, home score, local start time or '', flags, away name, home name]
+  [MM-DD, venue id, away, home, away score, home score, local start time or '', flags, away name, home name, crowd]
 away/home are Fancrd team ids ('' when the team isn't in js/data/venues.js; the names then say who it was).
 flags: 1 neutral site, 2 overtime / extra innings, 4 doubleheader, 8 a team's opening day (MLB),
-       16 game 2 of a doubleheader.
+       16 game 2 of a doubleheader. crowd (attendance) is added only when the source has it: CFB
+       (CollegeFootballData) and MLB (Retrosheet); nflverse and the NBA sources carry none.
 After a sim refreshes its data, run scripts/build_venues.py, then this, and commit data/games.
 """
 import csv, json, math, os, re, sys, glob, datetime as dt
@@ -40,10 +41,11 @@ for s in 'IL WI MN MO TX LA AL TN IA NE KS OK AR MS'.split(): STATE_TZ[s] = 'Ame
 ET = ZoneInfo('America/New_York')
 
 games = {}   # (league, year) -> list
-def add(league, date, venue, away, home, ascore, hscore, time='', flags=0, aname='', hname=''):
+def add(league, date, venue, away, home, ascore, hscore, time='', flags=0, aname='', hname='', crowd=0):
     assert venue in VENUES, venue
-    games.setdefault((league, date[:4]), []).append(
-        [date[5:], venue, away or '', home or '', ascore, hscore, time, flags, aname if not away else '', hname if not home else ''])
+    row = [date[5:], venue, away or '', home or '', ascore, hscore, time, flags, aname if not away else '', hname if not home else '']
+    if crowd and crowd > 0: row.append(int(crowd))
+    games.setdefault((league, date[:4]), []).append(row)
 
 # ---------- NFL (nflverse) ----------
 NFL_STADIUM = dict(ATL97='mercedes-benz', BAL00='mt-bank', BOS00='gillette', BUF00='highmark', CAR00='bank-of-america',
@@ -96,7 +98,7 @@ for f in files:
         flags = (2 if r[11] and int(r[11]) > 54 else 0)
         if r[1] in ('1', '2'): flags |= 4 | (16 if r[1] == '2' else 0)
         if not post and (r[5] == '1' or r[8] == '1'): flags |= 8
-        add('MLB', date, v, a, h, int(r[9]), int(r[10]), '', flags, r[3], r[6])
+        add('MLB', date, v, a, h, int(r[9]), int(r[10]), '', flags, r[3], r[6], int(r[17]) if r[17].isdigit() else 0)
 
 # ---------- CFB (CollegeFootballData via the CFB sim) ----------
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -111,7 +113,8 @@ for g in H['games']:
     date = (d0 + dt.timedelta(g[1])).isoformat()
     hn, an = tname.get(g[2], ''), tname.get(g[3], '')
     ot = len(g) > 13 and g[13] is not None and g[13] >= 0
-    add('CFB', date, v, team_id.get(g[3]), team_id.get(g[2]), g[5], g[4], '', (1 if g[6] else 0) | (2 if ot else 0), an, hn)
+    add('CFB', date, v, team_id.get(g[3]), team_id.get(g[2]), g[5], g[4], '', (1 if g[6] else 0) | (2 if ot else 0), an, hn,
+        g[10] if len(g) > 10 and isinstance(g[10], int) else 0)
 
 # ---------- NBA (FiveThirtyEight to June 2023, then Wikipedia game logs, via the NBA sim) ----------
 # games.json has no arena, so a home game is placed in the arena the home team called home on that date. Team codes are franchises (OKC includes Seattle, BKN New Jersey). Neutral-site games

@@ -8,6 +8,7 @@ import { fancrdCard, bindCards, CARD_FONTS } from '../components/card.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
 import { mountVisitMap } from '../components/map.js';
 import { badgeArt } from '../components/badge-art.js';
+import { standsSection, fillStands } from '../game-stats.js';
 
 const USERNAME_COOLDOWN_DAYS = 30;
 const teamColor = p => TEAMS[p.favoriteTeams?.[0]]?.colors[0] || '#e30a0a';
@@ -62,6 +63,8 @@ export function renderProfile(root) {
     <div class="badge-row">${shown.map(badgeTile).join('') || '<p class="muted">Log a game to start earning badges.</p>'}</div>
   </section>
 
+  ${standsSection(logs, me.favoriteTeams || [])}
+
   <div class="two-col">
     <section class="section">
       <div class="section__head"><h2>Latest events</h2><a href="#/log">+ Log</a></div>
@@ -90,6 +93,7 @@ export function renderProfile(root) {
 
   bindCards(root);
   bindStubs(root, id => getLogs().find(l => l.id === id));
+  fillStands(root, logs);
   root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openEditProfile(me, earned)));
 
   const mapCtl = mountVisitMap(root.querySelector('#visit-map'), logs);
@@ -247,10 +251,12 @@ function drawFan(root, fan, fanLogs, { sample }) {
       ${fan.isPrivate ? '<p class="muted small">This fan’s game log is private.</p>' : ''}
     </div>
   </section>
+  ${standsSection(fanLogs, fan.favoriteTeams, { mine: false })}
   ${fanLogs.length ? `<section class="section"><div class="section__head"><h2>Latest events</h2></div>
     <div class="stub-list">${fanLogs.slice(0, 10).map(ticketStub).join('')}</div></section>` : ''}`;
   bindCards(root);
-  bindStubs(root, id => fanLogs.find(l => l.id === id), { editable: false });
+  bindStubs(root, id => fanLogs.find(l => l.id === id), { editable: false, favorites: fan.favoriteTeams });
+  fillStands(root, fanLogs);
   root.querySelector('[data-follow]')?.addEventListener('click', async e => {
     if (!isSignedIn()) { location.hash = '#/join'; return; }
     e.target.disabled = true;

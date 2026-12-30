@@ -27,6 +27,7 @@ export function renderCredits(root) {
       <li>College football: CollegeFootballData.com</li>
       <li>MLB: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at www.retrosheet.org.</li>
       <li>NBA: FiveThirtyEight (CC BY 4.0) and Wikipedia game logs (CC BY-SA 4.0)</li>
+      <li>Game-day weather: <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0), from ERA5 and national weather services</li>
       <li>State outlines: US Census Bureau, via us-atlas (ISC)</li>
       <li>Maps: © OpenStreetMap contributors</li>
     </ul>

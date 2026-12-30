@@ -1,5 +1,5 @@
 // Looks up the game played at a venue on a date, from the files scripts/build_games.py writes.
-// Row: [MM-DD, venue, away, home, away score, home score, local time, flags, away name, home name]
+// Row: [MM-DD, venue, away, home, away score, home score, local time, flags, away name, home name, crowd?]
 const FLAG = { neutral: 1, extra: 2, doubleheader: 4, openingDay: 8, game2: 16 };
 const files = {};
 let range = null;
@@ -21,6 +21,7 @@ const toGame = r => ({
   away: r[2], home: r[3], awayScore: r[4], homeScore: r[5], time: r[6], awayName: r[8], homeName: r[9],
   neutral: !!(r[7] & FLAG.neutral), extra: !!(r[7] & FLAG.extra),
   doubleheader: !!(r[7] & FLAG.doubleheader), openingDay: !!(r[7] & FLAG.openingDay), game2: !!(r[7] & FLAG.game2),
+  crowd: r[10] || null,
 });
 
 // Seasons that cross New Year (NFL, CFB, NBA) are named for the year they start: July through June

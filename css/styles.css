@@ -751,3 +751,35 @@ a.recap-card:hover { border-color: var(--red); }
 :root[data-theme="light"] .map { background: var(--bg-2); }
 /* Text laid over photos keeps dark-mode colours in either theme */
 .venue-banner, .recap-hero__text { --text: #f5f5f5; --muted: #c9c9c9; --text-2: #e0e0e0; --surface: #303030; --surface-2: #3a3a3a; --line: #5a5a5a; color: var(--text); }
+
+/* ---------- Game day panel on a ticket stub ---------- */
+.gameday { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.gameday__cell { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gameday__k { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.gameday__v { font-family: var(--display); font-size: 1.35rem; line-height: 1.2; }
+.gameday__v--w { color: var(--green); }
+.gameday__v--l { color: var(--red-2); }
+.gameday__v--wait { color: var(--muted); }
+.gameday__cell small { color: var(--muted); font-size: .78rem; }
+
+/* ---------- In the stands (profile) ---------- */
+.stands__grid { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(220px, 1.4fr) minmax(220px, 1.6fr); gap: 14px; align-items: start; }
+.stands__big, .stands__teams, .stands__facts { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stands__big { display: flex; flex-direction: column; gap: 4px; }
+.stands__big b { font-family: var(--display); font-size: 2.6rem; line-height: 1.05; }
+.stands__streak { font-weight: 600; font-size: .85rem; }
+.stands__streak--w { color: var(--green); }
+.stands__streak--l { color: var(--red-2); }
+.stands__teams { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.stands__teams li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; }
+.stands__team { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stands__teams b { font-family: var(--display); font-size: 1.15rem; }
+.stands__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.stands__facts > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.stands__facts b { font-family: var(--display); font-size: 1.3rem; }
+.stands__facts small { font-size: .78rem; color: var(--muted); }
+.stands__facts small a { color: inherit; }
+.stands > p.small { margin-top: 8px; }
+@media (max-width: 860px) {
+  .stands__grid { grid-template-columns: 1fr; }
+}

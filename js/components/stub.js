@@ -1,7 +1,8 @@
 // Ticket stub for a logged event + its detail editor: the fan's review of the game (stars, text, photo)
 // and, separately, the venue rating they gave on that visit.
 import { TEAMS, VENUE_BY_ID } from '../data/venues.js';
-import { updateLog, removeLog, isSignedIn } from '../store.js';
+import { updateLog, removeLog, isSignedIn, getProfile } from '../store.js';
+import { gameDayPanel, fillGameDay } from '../game-stats.js';
 import { esc, fmtDate, fmtTime, stars, bindStars, openModal, closeModal, readFileAsDataUrl, teamChip, toast } from './ui.js';
 
 export const RATING_FIELDS = [
@@ -74,13 +75,14 @@ export function ticketStub(log) {
   </button>`;
 }
 
-export function bindStubs(root, getLog, { editable = isSignedIn() } = {}) {
+// favorites: the stub owner's favorite teams, for "your team" in the game-day panel
+export function bindStubs(root, getLog, { editable = isSignedIn(), favorites } = {}) {
   root.querySelectorAll('[data-log]').forEach(el => {
-    el.addEventListener('click', () => openStubDetail(getLog(el.dataset.log), editable));
+    el.addEventListener('click', () => openStubDetail(getLog(el.dataset.log), editable, favorites));
   });
 }
 
-export function openStubDetail(log, editable = isSignedIn()) {
+export function openStubDetail(log, editable = isSignedIn(), favorites = getProfile().favoriteTeams || []) {
   if (!log) return;
   const v = VENUE_BY_ID[log.venue];
   const rating = { ...(log.rating || {}) };
@@ -95,6 +97,7 @@ export function openStubDetail(log, editable = isSignedIn()) {
         <h2>${esc(title)}</h2>
         <div class="muted">${esc(v?.name)} — ${esc(v?.city)}, ${esc(v?.state)}${log.homeScore != null ? ` · Final ${log.awayScore}–${log.homeScore}` : ''}</div>
       </div>
+      ${gameDayPanel(log, favorites)}
       <div class="stub-detail__grid">
         <div>
           <div class="photo-drop ${photo ? 'has-photo' : ''}">
@@ -121,6 +124,7 @@ export function openStubDetail(log, editable = isSignedIn()) {
     </div>`, {
     wide: true,
     onMount: m => {
+      fillGameDay(m, log);
       m.querySelector('[data-venue-link]').addEventListener('click', () => closeModal());
       if (!editable) return;
       bindStars(m, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
