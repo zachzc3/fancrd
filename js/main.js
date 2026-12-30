@@ -109,6 +109,32 @@ searchInput.addEventListener('input', async () => {
 searchResults.addEventListener('click', () => { searchResults.hidden = true; searchInput.value = ''; });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) searchResults.hidden = true; });
 
+// Light / dark switch. The page starts in the theme the script in index.html picked; a tap
+// flips it and remembers the choice on this device.
+const themeBtn = document.querySelector('.theme-toggle');
+const setThemeLabel = () => {
+  const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  themeBtn.setAttribute('aria-label', `Switch to ${next} mode`);
+  themeBtn.title = `Switch to ${next} mode`;
+};
+const applyTheme = t => {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f5f3ee' : '#1d1d1d');
+  setThemeLabel();
+};
+setThemeLabel();
+themeBtn.addEventListener('click', () => {
+  const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('fancrd.theme', t); } catch { /* storage blocked: still switches for this visit */ }
+  applyTheme(t);
+});
+// Follow the device's setting as it changes, until you pick one yourself
+window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change', e => {
+  let saved = null;
+  try { saved = localStorage.getItem('fancrd.theme'); } catch { /* ignore */ }
+  if (!saved) applyTheme(e.matches ? 'light' : 'dark');
+});
+
 // Mobile nav
 const toggle = document.querySelector('.nav-toggle');
 toggle.addEventListener('click', () => {
