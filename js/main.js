@@ -14,6 +14,7 @@ import { renderCredits } from './views/credits.js';
 import { renderRecap } from './views/recap.js';
 import { renderRivalries } from './views/rivalries.js';
 import { renderBadges } from './views/badges.js';
+import { renderPlan } from './views/plan.js';
 
 const app = document.getElementById('app');
 
@@ -28,6 +29,7 @@ const ROUTES = [
   [/^\/signin$/, renderSignIn, ''],
   [/^\/join$/, renderJoin, ''],
   [/^\/log$/, renderLog, ''],
+  [/^\/plan$/, renderPlan, ''],
   [/^\/log\/season$/, renderSeason, ''],
   [/^\/credits$/, renderCredits, ''],
   [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],

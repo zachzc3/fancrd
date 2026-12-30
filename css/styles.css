@@ -783,3 +783,28 @@ a.recap-card:hover { border-color: var(--red); }
 @media (max-width: 860px) {
   .stands__grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- Planning to go ---------- */
+.form-grid--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.plan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.plan { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.plan--mine { border-color: var(--red); box-shadow: inset 3px 0 0 var(--red); }
+.plan__date { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-2); border-radius: 10px; padding: 6px 0; font-size: .7rem; letter-spacing: .08em; color: var(--muted); }
+.plan__date b { font-family: var(--display); font-size: 1.7rem; line-height: 1.1; color: var(--text); }
+.plan__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.plan__top { display: flex; gap: 8px; align-items: center; font-size: .78rem; color: var(--muted); }
+.plan__when { font-weight: 600; }
+.plan__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.plan__title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan__venue { font-size: .85rem; color: var(--text-2); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan__venue:hover { text-decoration: underline; }
+.plan__who { display: flex; align-items: center; gap: 8px; font-size: .85rem; flex-wrap: wrap; }
+.plan__who a { color: inherit; font-weight: 600; }
+.plan__faces { display: inline-flex; }
+.plan__faces .avatar { margin-right: -6px; border-width: 2px; }
+.plan__faces .avatar:last-child { margin-right: 2px; }
+.plan__actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .plan-list { grid-template-columns: 1fr; }
+  .form-grid--2 { grid-template-columns: 1fr; }
+}

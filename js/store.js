@@ -5,6 +5,7 @@ import { SAMPLE_USER, SAMPLE_LOGS, SAMPLE_FRIENDS } from './data/sample.js';
 import { computeStats } from './stats.js';
 import { evaluateBadges } from './badges-engine.js';
 import { VENUE_BY_ID } from './data/venues.js';
+import { samplePlans, sampleFriendPlans } from './data/sample-plans.js';
 
 const SUPABASE_URL = 'https://zscqnmvjczyuzlulrnea.supabase.co';
 // Publishable key: designed to be public. Never put a secret key in this repo.
@@ -19,6 +20,9 @@ let logs = [];
 let following = [];
 let followingLogs = [];
 let venueRatings = [];   // the signed-in fan's venue ratings, oldest first
+let plans = [];          // the signed-in fan's plans to go, soonest first
+let friendPlans = [];    // plans shared by fans they follow
+let plansOn = true;      // false until the plans table exists (supabase/migrations/2026-12-30-plans.sql)
 let recoveringPassword = false;
 // Supabase's PKCE flow doesn't reliably say a sign-in came from a reset email, so the browser that
 // asked for the reset remembers it (PKCE links only work in that browser anyway)
@@ -142,6 +146,7 @@ async function loadAccount() {
     .sort(byNewest)
     .slice(0, 8);
 
+  await loadPlans(uid, nameOf);
   logs = ownLogs.map(l => rowToLog(l, { showPhoto: true })).sort(byNewest);
   me = {
     ...rowToFan(profile),
@@ -154,6 +159,27 @@ async function loadAccount() {
     weeklyEmail: priv.weekly_email,
     following: following.map(f => f.username),
   };
+}
+
+const rowToPlan = row => ({
+  id: row.id, league: row.league, venue: VENUE_BY_ID[row.venue_id]?.id ?? row.venue_id, date: row.game_date,
+  time: (row.start_time || '').slice(0, 5), home: row.home_team, away: row.away_team,
+});
+const bySoonest = (a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''));
+const isoDay = (offset = 0) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toLocaleDateString('en-CA'); };
+
+// Own plans from the last 60 days on (past ones ask "did you go?"), and the plans the fans they
+// follow share with them (the table's access rule decides which). Missing table: the feature stays off.
+async function loadPlans(uid, nameOf) {
+  try {
+    const rows = await db.from('plans').select('*').gte('game_date', isoDay(-60)).order('game_date').then(check);
+    plans = rows.filter(r => r.user_id === uid).map(rowToPlan).sort(bySoonest);
+    friendPlans = rows.filter(r => r.user_id !== uid && nameOf[r.user_id]).map(r => ({ ...rowToPlan(r), fan: nameOf[r.user_id] })).sort(bySoonest);
+    plansOn = true;
+  } catch (err) {
+    console.warn('Plans are off:', err?.message || err);
+    plans = []; friendPlans = []; plansOn = false;
+  }
 }
 
 // Location chosen on the sign-up form, saved once the emailed link confirms the account
@@ -173,6 +199,8 @@ function clearAccount() {
   following = [];
   followingLogs = [];
   venueRatings = [];
+  plans = [];
+  friendPlans = [];
 }
 
 async function refresh() {
@@ -225,6 +253,10 @@ export const getProfile = () => me || SAMPLE_USER;
 export const getLogs = () => (isSignedIn() ? logs : [...SAMPLE_LOGS].sort(byNewest));
 export const getFriends = () => (isSignedIn() ? following : SAMPLE_FRIENDS);
 export const getFollowingLogs = () => followingLogs;
+// Planning to go. Friends' plans are upcoming only; your own include the last 60 days.
+export const plansAvailable = () => !isSignedIn() || plansOn;
+export const getPlans = () => (isSignedIn() ? plans : samplePlans());
+export const getFriendPlans = () => (isSignedIn() ? friendPlans : sampleFriendPlans()).filter(p => p.date >= isoDay());
 // Sample mode: the sample visits' ratings stand in for venue ratings
 export const getVenueRatings = () => (isSignedIn() ? venueRatings
   : SAMPLE_LOGS.filter(l => l.rating?.overall).map(l => ({ id: 'r-' + l.id, venue: l.venue, logId: l.id, date: l.date, ...l.rating }))
@@ -423,6 +455,21 @@ export async function updateLog(id, patch) {
 export async function removeLog(id) {
   await db.from('logs').delete().eq('id', id).then(check);
   await refresh();
+  notify();
+}
+
+export async function addPlan(plan) {
+  await db.from('plans').insert({
+    user_id: session.user.id, league: plan.league || null, venue_id: plan.venue, game_date: plan.date,
+    start_time: plan.time || null, home_team: plan.home || null, away_team: plan.away || null,
+  }).then(check);
+  await loadPlans(session.user.id, Object.fromEntries(following.map(f => [f.id, f])));
+  notify();
+}
+
+export async function removePlan(id) {
+  await db.from('plans').delete().eq('id', id).then(check);
+  plans = plans.filter(p => p.id !== id);
   notify();
 }
 

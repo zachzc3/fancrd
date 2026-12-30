@@ -9,6 +9,7 @@ import { ticketStub, bindStubs } from '../components/stub.js';
 import { mountVisitMap } from '../components/map.js';
 import { badgeArt } from '../components/badge-art.js';
 import { standsSection, fillStands } from '../game-stats.js';
+import { plansSection, bindPlans } from '../components/plans.js';
 
 const USERNAME_COOLDOWN_DAYS = 30;
 const teamColor = p => TEAMS[p.favoriteTeams?.[0]]?.colors[0] || '#e30a0a';
@@ -63,6 +64,8 @@ export function renderProfile(root) {
     <div class="badge-row">${shown.map(badgeTile).join('') || '<p class="muted">Log a game to start earning badges.</p>'}</div>
   </section>
 
+  ${plansSection({ where: 'profile' })}
+
   ${standsSection(logs, me.favoriteTeams || [])}
 
   <div class="two-col">
@@ -94,6 +97,7 @@ export function renderProfile(root) {
   bindCards(root);
   bindStubs(root, id => getLogs().find(l => l.id === id));
   fillStands(root, logs);
+  bindPlans(root);
   root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => openEditProfile(me, earned)));
 
   const mapCtl = mountVisitMap(root.querySelector('#visit-map'), logs);

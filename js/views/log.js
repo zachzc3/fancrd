@@ -128,6 +128,8 @@ export function renderLog(root) {
   if (editing) $('venue').value = editing.venue;
   else if (preVenue) $('venue').value = preVenue.id;
   fillTeams();
+  // #/log?venue=..&date=..: from a plan's "Did you go?"
+  if (!editing && /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && params.get('date') <= today) $('date').value = params.get('date');
   if (editing) {
     $('date').value = editing.date;
     $('notes').value = editing.notes || '';
@@ -208,6 +210,7 @@ export function renderLog(root) {
   $('date').addEventListener('change', autofill);
   $('neutral').addEventListener('change', syncHome);
   form.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.kind; syncKind(); autofill(); }));
+  if (!editing && $('date').value) autofill();
   bindStars(form, (k, n) => { if (k === 'game') gameRating = n; else rating[k] = n; });
   bindVenueRating(form, rating);
 

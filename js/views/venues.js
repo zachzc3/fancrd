@@ -8,6 +8,7 @@ import { venueCard } from '../components/venue-card.js';
 import { hydratePhotos, venueSummary } from '../photos.js';
 import { RIVALRIES } from '../data/rivalries.js';
 import { rivalryCard, bindRivalries, rivalryVenue } from './rivalries.js';
+import { plansSection, bindPlans } from '../components/plans.js';
 
 export function renderVenues(root) {
   const visited = new Set(getLogs().map(l => l.venue));
@@ -83,6 +84,7 @@ export function renderVenue(root, id) {
       <div class="hero__cta">
         <a class="btn btn--primary" href="#/log?venue=${v.id}">Log a game here</a>
         <a class="btn btn--ghost" href="#/log?venue=${v.id}&visit=1">Just log the visit</a>
+        <a class="btn btn--ghost" href="#/plan?venue=${v.id}">I'm planning to go</a>
       </div>
     </div>
     <div class="score-box">
@@ -96,6 +98,7 @@ export function renderVenue(root, id) {
     <div class="section__head"><h2>Your visits</h2><span class="muted">${mine.length}</span></div>
     <div class="stub-list">${mine.map(ticketStub).join('') || '<p class="muted">You haven’t logged this venue yet.</p>'}</div>
   </section>
+  ${plansSection({ where: 'venue', venue: v.id })}
   ${myRatings(v, mine)}
   ${rivalriesHere(v)}
   ${nearby(v)}`;
@@ -114,6 +117,7 @@ export function renderVenue(root, id) {
     el.hidden = false;
   });
   bindStubs(root, lid => getLogs().find(l => l.id === lid));
+  bindPlans(root);
   root.querySelector('[data-rate]')?.addEventListener('click', () => rateVenue(v));
   root.querySelectorAll('[data-unrate]').forEach(b => b.addEventListener('click', async () => {
     if (!confirm('Delete this rating?')) return;

@@ -9,6 +9,7 @@ import { venueCard } from '../components/venue-card.js';
 import { hydratePhotos, loadVenuePhotos, photoCredit } from '../photos.js';
 import { RIVALRIES } from '../data/rivalries.js';
 import { rivalryCard, bindRivalries } from './rivalries.js';
+import { plansSection, bindPlans } from '../components/plans.js';
 
 const HOME_RIVALRIES = ['the-game', 'bears-packers', 'lakers-celtics'];
 
@@ -92,6 +93,8 @@ export function renderHome(root) {
     <div class="venue-grid" data-near-grid></div>
   </section>
 
+  ${plansSection({ where: 'home', limit: 4 })}
+
   <section class="section">
     <div class="section__head"><h2>Rivalry polls</h2><a href="#/rivalries">All ${RIVALRIES.length} →</a></div>
     <div class="rivalry-grid rivalry-grid--home" data-rivalries>${HOME_RIVALRIES.map(id => rivalryCard(RIVALRIES.find(r => r.id === id), { compact: true })).join('')}</div>
@@ -117,6 +120,7 @@ export function renderHome(root) {
   </div>`;
 
   bindStubs(root, id => getLogs().find(l => l.id === id));
+  bindPlans(root);
   bindWaitlist(root);
   hydratePhotos(root);
   bindNearMe(root);
