@@ -70,7 +70,7 @@ export function renderProfile(root) {
 
   <div class="two-col">
     <section class="section">
-      <div class="section__head"><h2>Latest events</h2><a href="#/log">+ Log</a></div>
+      <div class="section__head"><h2>Latest events</h2><span class="head-links"><a href="#/log/season">Log a season</a><a href="#/log">+ Log</a></span></div>
       <div class="stub-list">${logs.slice(0, 5).map(ticketStub).join('') || '<p class="muted">No events yet. <a href="#/log">Log your first game</a>.</p>'}</div>
     </section>
     <section class="section">

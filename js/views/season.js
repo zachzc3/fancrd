@@ -1,6 +1,6 @@
 // Log a season: pick a team and season, then check every home and road game you were at.
 // #/log/season?league=NBA&team=nba-bos&season=2024. Games already logged start checked; unchecking one
-// removes that log when saved.
+// removes that log when saved. Signed-out visitors can try it on the sample fan; saving asks them to join.
 import { getLogs, getProfile, isSignedIn, saveLogBatch } from '../store.js';
 import { TEAMS, LEAGUES, VENUE_BY_ID } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
@@ -13,13 +13,7 @@ const seasonName = (league, y) => (league === 'NBA' ? `${y}–${String(y + 1).sl
 const key = g => `${g.league}|${g.date}|${g.home}|${g.away}`;
 
 export function renderSeason(root) {
-  if (!isSignedIn()) {
-    root.innerHTML = `<section class="empty"><h1>Log a whole season</h1>
-      <p class="muted">Create a free account to check off every game you went to.</p>
-      <p><a class="btn btn--primary" href="#/join">Create your Fancrd</a></p>
-      <p class="muted small">Already have one? <a href="#/signin">Sign in</a></p></section>`;
-    return;
-  }
+  const demo = !isSignedIn();
   const params = new URLSearchParams(location.hash.split('?')[1] || '');
   const me = getProfile();
   const fav = me.favoriteTeams || [];
@@ -36,7 +30,8 @@ export function renderSeason(root) {
 
   root.innerHTML = `
   <section class="page-head"><h1>Log a whole season</h1>
-    <p class="muted">Pick a team and season, then check every game you were at. <a href="#/log">Log one game instead</a></p></section>
+    <p class="muted">Pick a team and season, then check every game you were at. They all land in your log at once, scores filled in. <a href="#/log">Log one game instead</a></p>
+    ${demo ? '<p class="next-up"><span class="eyebrow">Try it out</span><b>This shows the sample fan\'s games. <a href="#/join">Create your Fancrd</a> to save your own.</b></p>' : ''}</section>
   <div class="season-controls">
     <label class="field"><span>League</span><select data-c="league">${LEAGUES.map(l => `<option value="${l.id}" ${l.id === league ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
     <label class="field"><span>Team</span><select data-c="team">${teams.map(t => `<option value="${t.id}" ${t.id === team ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
@@ -80,6 +75,8 @@ export function renderSeason(root) {
     games.forEach(g => { g.log = logged[key(g)]?.shift() || null; g.on = !!g.log; });
 
     const name = (id, n) => (TEAMS[id] ? TEAMS[id].name : n || 'Unknown team');
+    // Venues already in the log, so road games at a new stadium stand out
+    const seenVenues = new Set(getLogs().map(l => l.venue));
     const row = (g, i) => {
       const home = g.home === team && !g.neutral;
       const opp = g.home === team ? g.away : g.home, oppName = g.home === team ? g.awayName : g.homeName;
@@ -89,7 +86,7 @@ export function renderSeason(root) {
         <input type="checkbox" data-i="${i}" ${g.on ? 'checked' : ''}>
         <span class="season-game__date">${fmtDay(g.date)}</span>
         <span class="season-game__opp">${home ? 'vs' : g.neutral ? 'vs' : '@'} ${teamChip(opp, { size: 'sm' })} ${esc(name(opp, oppName))}
-          ${!home ? `<small>${esc(VENUE_BY_ID[g.venue]?.name || '')}</small>` : ''}</span>
+          ${!home ? `<small>${esc(VENUE_BY_ID[g.venue]?.name || '')}${seenVenues.has(g.venue) ? '' : ' <span class="season-game__new">New venue</span>'}</small>` : ''}</span>
         <span class="season-game__res">${res}</span></label>`;
     };
     const groups = [
@@ -100,7 +97,7 @@ export function renderSeason(root) {
 
     body.innerHTML = `
       <div class="season-bar"><span data-count></span>
-        <button type="button" class="btn btn--primary" data-save disabled>Save</button></div>
+        ${demo ? '<a class="btn btn--primary" href="#/join">Create your Fancrd to save</a>' : '<button type="button" class="btn btn--primary" data-save disabled>Save</button>'}</div>
       <div class="season-cols">${groups.map(([title, list], gi) => `
         <section class="season-col"><header><h2>${title} <small>${list.length}</small></h2>
           <button type="button" class="link small" data-all="${gi}">Check all</button></header>
@@ -111,11 +108,22 @@ export function renderSeason(root) {
       add: games.filter(g => g.on && !g.log),
       remove: games.filter(g => !g.on && g.log),
     });
-    dirty = () => { const c = changes(); return c.add.length + c.remove.length > 0; };
+    dirty = () => { if (demo) return false; const c = changes(); return c.add.length + c.remove.length > 0; };
     const sync = () => {
       const { add, remove } = changes();
-      body.querySelector('[data-count]').innerHTML = `You were at <b>${games.filter(g => g.on).length}</b> of ${games.length} games`;
+      const on = games.filter(g => g.on);
+      // The team's record in the games checked, and how many stadiums they'd add
+      const res = on.map(g => {
+        const us = g.home === team ? g.homeScore : g.awayScore, them = g.home === team ? g.awayScore : g.homeScore;
+        return us == null || them == null ? '' : us > them ? 'W' : us < them ? 'L' : 'T';
+      });
+      const w = res.filter(x => x === 'W').length, l = res.filter(x => x === 'L').length, t = res.filter(x => x === 'T').length;
+      const newVenues = new Set(add.map(g => g.venue).filter(v => !seenVenues.has(v))).size;
+      body.querySelector('[data-count]').innerHTML = `You were at <b>${on.length}</b> of ${games.length} games`
+        + (w + l + t ? ` · ${esc(TEAMS[team].short)} went <b>${w}–${l}${t ? `–${t}` : ''}</b> with you there` : '')
+        + (newVenues ? ` · <b>${newVenues}</b> new venue${newVenues > 1 ? 's' : ''}` : '');
       const btn = body.querySelector('[data-save]');
+      if (!btn) { groups.forEach(([, list], gi) => { body.querySelector(`[data-all="${gi}"]`).textContent = list.every(([g]) => g.on) ? 'Uncheck all' : 'Check all'; }); return; }
       btn.disabled = !add.length && !remove.length;
       btn.textContent = btn.disabled ? 'Saved' : `Save (${[add.length && `${add.length} to add`, remove.length && `${remove.length} to remove`].filter(Boolean).join(', ')})`;
       groups.forEach(([, list], gi) => {
@@ -129,7 +137,7 @@ export function renderSeason(root) {
       list.forEach(([g, i]) => { g.on = on; boxes.find(b => +b.dataset.i === i).checked = on; });
       sync();
     }));
-    body.querySelector('[data-save]').addEventListener('click', async e => {
+    body.querySelector('[data-save]')?.addEventListener('click', async e => {
       const { add, remove } = changes();
       if (remove.length && !confirm(`Remove ${remove.length} logged game${remove.length > 1 ? 's' : ''}? Any review, venue rating or photo on ${remove.length > 1 ? 'them' : 'it'} will be deleted too.`)) return;
       e.target.disabled = true;

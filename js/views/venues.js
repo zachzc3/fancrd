@@ -81,6 +81,7 @@ export function renderVenue(root, id) {
       <p class="muted">${[`${esc(v.city)}, ${esc(v.state)}`, v.capacity && `Capacity ${v.capacity.toLocaleString()}`,
         v.surface && (v.surface === 'turf' ? 'Artificial turf' : 'Natural grass')].filter(Boolean).join(' · ')}</p>
       <div class="fav-teams">${v.teams.map(t => `${teamChip(t)} <span class="team-name">${esc(TEAMS[t].name)}</span>`).join('')}</div>
+      ${v.former ? '' : v.teams.slice(0, 2).map(t => `<a class="small season-link" href="#/log/season?league=${TEAMS[t].league}&team=${t}">Check off a whole ${esc(TEAMS[t].short)} season →</a>`).join(' ')}
       <div class="hero__cta">
         <a class="btn btn--primary" href="#/log?venue=${v.id}">Log a game here</a>
         <a class="btn btn--ghost" href="#/log?venue=${v.id}&visit=1">Just log the visit</a>
