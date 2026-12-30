@@ -59,7 +59,7 @@ export function ticketStub(log) {
   const v = VENUE_BY_ID[log.venue];
   const d = new Date(log.date + 'T12:00:00');
   return `
-  <div class="stub" role="button" tabindex="0" data-log="${log.id}" aria-label="Open this ticket stub">
+  <div class="stub" role="button" tabindex="0" data-log="${log.id}">
     <div class="stub__main">
       <div class="stub__top"><span class="stub__league">${esc(log.league || '')}</span><span class="stub__attended">✓ Attended</span>${log.doubleheader ? '<span class="stub__tag">DH</span>' : ''}${log.openingDay ? '<span class="stub__tag">Opening Day</span>' : ''}</div>
       <div class="stub__matchup">${matchup(log)}</div>

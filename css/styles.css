@@ -818,5 +818,9 @@ a.recap-card:hover { border-color: var(--red); }
 .stub__venue { display: block; color: inherit; text-decoration: none; }
 .stub__venue:hover { text-decoration: underline; }
 .stub-detail__head a[data-venue-link] { color: inherit; }
-.map .map-pin, .map .leaflet-interactive { cursor: pointer; }
+.map .leaflet-interactive { cursor: pointer; }
+.map-pin { background: none; border: 0; }
+.map-pin__dot { display: block; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: #e30a0a; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); transition: transform .12s; }
+.map-pin__dot:hover, .map-pin__dot:focus-visible { transform: scale(1.35); outline: none; }
+.map-pin__dot:focus-visible { box-shadow: 0 0 0 3px var(--red-2); }
 .map-tip__go { color: #c00; font-weight: 600; font-size: 11px; }

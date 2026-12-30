@@ -33,8 +33,11 @@ export function mountVisitMap(el, logs, { mode = 'pins' } = {}) {
         L.circle([v.lat, v.lng], { radius: 60000 + 140000 * t, stroke: false, fillColor: '#e30a0a', fillOpacity: 0.25 + 0.45 * t })
           .bindTooltip(tip).on('click', go).addTo(layer);
       } else {
-        L.circleMarker([v.lat, v.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#e30a0a', fillOpacity: 1, className: 'map-pin' })
-          .bindTooltip(tip).on('click', go).addTo(layer);
+        // A real link inside each pin, so it can be tabbed to and read out, and opens the page natively
+        const icon = L.divIcon({ className: 'map-pin', iconSize: [16, 16],
+          html: `<a class="map-pin__dot" href="#/venue/${esc(id)}" aria-label="${esc(v.name)}, ${n} visit${n > 1 ? 's' : ''}"></a>` });
+        L.marker([v.lat, v.lng], { icon, keyboard: false, riseOnHover: true })
+          .bindTooltip(tip, { direction: 'top', offset: [0, -8] }).addTo(layer);
       }
     });
   };
