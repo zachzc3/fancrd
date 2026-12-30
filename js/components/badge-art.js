@@ -13,6 +13,7 @@ const txt = (t, size = 46) => `<text x="50" y="${50 + size * 0.36}" text-anchor=
 const ICONS = {
   football: `<path ${S} d="M20 80 C12 50 50 12 80 20 C88 50 50 88 20 80 Z M36 64 L64 36 M42 50 l8 8 M50 42 l8 8"/>`,
   baseball: `<circle ${S} cx="50" cy="50" r="34"/><path ${S} stroke-width="5" d="M31 22 C44 38 44 62 31 78 M69 22 C56 38 56 62 69 78"/>`,
+  hockey: `<path ${S} d="M24 14 L58 70 C60 74 64 76 68 76 H84 M76 14 L42 70 C40 74 36 76 32 76 H16"/><ellipse ${F} cx="50" cy="86" rx="12" ry="5"/>`,
   basketball: `<circle ${S} cx="50" cy="50" r="34"/><path ${S} stroke-width="5" d="M16 50 H84 M50 16 V84 M27 25 C41 39 41 61 27 75 M73 25 C59 39 59 61 73 75"/>`,
   stadium: `<path ${S} d="M12 58 C12 40 88 40 88 58 V72 C88 88 12 88 12 72 Z M12 58 C12 72 88 72 88 58 M28 44 V24 M72 44 V24"/><path ${F} d="M20 18 h16 v8 h-16 z M64 18 h16 v8 h-16 z"/>`,
   pins: `<path ${S} stroke-width="5" d="M30 84 C18 66 14 58 14 50 A16 16 0 0 1 46 50 C46 58 42 66 30 84 Z M70 84 C58 66 54 58 54 50 A16 16 0 0 1 86 50 C86 58 82 66 70 84 Z M50 56 C40 40 36 34 36 28 A14 14 0 0 1 64 28 C64 34 60 40 50 56 Z"/>`,
@@ -112,7 +113,7 @@ export const BADGE_ICON = {
   'lone-star-hoops': 'loneStar', 'we-the-north': 'north', 'buzzer-beater': 'bolt', 'bucket-fest': 'flame',
   'court-and-field': 'twoBalls',
 };
-const LEAGUE_ICON = { NFL: 'football', CFB: 'football', MLB: 'baseball', NBA: 'basketball' };
+const LEAGUE_ICON = { NFL: 'football', CFB: 'football', MLB: 'baseball', NBA: 'basketball', NHL: 'hockey' };
 
 // Frame colours: [main, darker rim]
 const TIERS = {
@@ -141,7 +142,7 @@ const FRAMES = {
 };
 
 const LEAGUE_LABEL = l => {
-  const parts = String(l || '').split(/[\/ ]/).filter(x => /^(NFL|CFB|MLB|NBA)$/.test(x));
+  const parts = String(l || '').split(/[\/ ]/).filter(x => /^(NFL|CFB|MLB|NBA|NHL)$/.test(x));
   return parts.length ? parts.join(' · ') : 'FAN';
 };
 

@@ -5,7 +5,7 @@ import { BUCKET_GROUPS, bucketProgress, closestToDone } from '../data/bucket-lis
 import { bucketCard, bucketRow, bucketMedal } from '../components/bucket.js';
 import { esc } from '../components/ui.js';
 
-const FILTERS = [['all', 'All'], ['MLB', 'MLB'], ['NFL', 'NFL'], ['NBA', 'NBA'], ['CFB', 'College football']];
+const FILTERS = [['all', 'All'], ['MLB', 'MLB'], ['NFL', 'NFL'], ['NBA', 'NBA'], ['NHL', 'NHL'], ['CFB', 'College football']];
 
 export function renderBucketLists(root) {
   const me = getProfile();

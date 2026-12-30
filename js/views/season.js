@@ -9,7 +9,7 @@ import { coverage, teamSeason, crossesYear } from '../autofill.js';
 
 const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 // Basketball names a season for both years (2024–25); football and baseball by the year it starts
-const seasonName = (league, y) => (league === 'NBA' ? `${y}–${String(y + 1).slice(2)}` : String(y));
+const seasonName = (league, y) => (['NBA', 'NHL'].includes(league) ? `${y}–${String(y + 1).slice(2)}` : String(y));
 const key = g => `${g.league}|${g.date}|${g.home}|${g.away}`;
 
 export function renderSeason(root) {

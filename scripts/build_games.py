@@ -8,6 +8,8 @@ Reads the data the sims already downloaded:
   CFB  cfb-cross-era-sim/history.json                CollegeFootballData, every FBS game since 1869
   NBA  nba-cross-era-sim/games.json                  FiveThirtyEight (CC BY 4.0) to June 2023, then Wikipedia
                                                      game logs (CC BY-SA 4.0)
+  NHL  nhl-cross-era-sim/games.json, arenas.json     FiveThirtyEight (CC BY 4.0) to the 2023 Final, then Wikipedia
+                                                     game logs (CC BY-SA 4.0); see scripts/nhl_games.py
 
 Only games played at a Fancrd venue (js/data/venues.js and the generated js/data/venues-cfb.js) are kept, filed by the calendar year of the
 game date, so the browser fetches one small file per lookup. Each game is an array:
@@ -173,6 +175,12 @@ for season, date, home, away, hs, as_, neutral, *_ in json.load(open(os.path.joi
     v = next((r[0] for r in NBA_ARENA.get(home, []) if r[1] <= date and (len(r) < 3 or date < r[2])), None)
     if not v: continue
     add('NBA', date, v, nba_team(away), nba_team(home), as_, hs, '', 0, nba_names.get(away, away), nba_names.get(home, home))
+
+# ---------- NHL (via the NHL sim; arenas placed by season, see scripts/nhl_games.py) ----------
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from nhl_games import nhl_rows
+for date, v, a, h, as_, hs, flags in nhl_rows(os.path.join(SIMS, 'nhl-cross-era-sim')):
+    add('NHL', date, v, a, h, as_, hs, '', flags)
 
 # ---------- write ----------
 n = 0

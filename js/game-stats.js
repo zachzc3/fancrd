@@ -80,7 +80,7 @@ const RETRACTABLE = new Set(['att-stadium', 'nrg', 'state-farm', 'lucas-oil', 'c
 export function roofOf(log) {
   const v = VENUE_BY_ID[log.venue];
   if (!v) return 'open';
-  if (log.league === 'NBA' || ROOFED.has(v.id) || /dome\b/i.test(v.name) || (!v.surface && v.teams?.some(t => TEAMS[t]?.league === 'NBA'))) return 'indoor';
+  if (log.league === 'NBA' || log.league === 'NHL' || ROOFED.has(v.id) || /dome\b/i.test(v.name) || (!v.surface && v.teams?.some(t => ['NBA', 'NHL'].includes(TEAMS[t]?.league)))) return 'indoor';
   return RETRACTABLE.has(v.id) ? 'retractable' : 'open';
 }
 

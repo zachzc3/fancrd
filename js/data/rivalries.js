@@ -21,5 +21,9 @@ export const RIVALRIES = [
   { id: 'apple-cup', name: 'Apple Cup', a: 'cfb-washington', b: 'cfb-washington-state', blurb: "Washington's in-state rivalry, across the Cascades." },
   { id: 'big-game', name: 'The Big Game', a: 'cfb-stan', b: 'cfb-california', blurb: 'Stanford and Cal play for the Stanford Axe.' },
   { id: 'holy-war', name: 'Holy War', a: 'cfb-utah', b: 'cfb-byu', blurb: "Utah's in-state rivalry, about 45 miles apart." },
+  { id: 'canadiens-maple-leafs', name: 'Canadiens vs. Maple Leafs', a: 'nhl-mtl', b: 'nhl-tor', blurb: "Canada's two biggest hockey cities, rivals since the NHL's first season in 1917." },
+  { id: 'bruins-canadiens', name: 'Bruins vs. Canadiens', a: 'nhl-bos', b: 'nhl-mtl', blurb: 'Original Six rivals who have met in the playoffs more often than any other pair.' },
+  { id: 'battle-of-alberta', name: 'Battle of Alberta', a: 'nhl-edm', b: 'nhl-cgy', blurb: 'Edmonton and Calgary, about 180 miles apart.' },
+  { id: 'penguins-flyers', name: 'Penguins vs. Flyers', a: 'nhl-pit', b: 'nhl-phi', blurb: 'Pennsylvania rivals since both joined the NHL in the 1967 expansion.' },
   { id: 'bulls-pistons', name: 'Bulls vs. Pistons', a: 'nba-chi', b: 'nba-det', blurb: "Born in the late-'80s playoff fights between Jordan's Bulls and the Bad Boys." },
 ];

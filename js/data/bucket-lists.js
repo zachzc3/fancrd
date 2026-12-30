@@ -13,6 +13,7 @@ export const BUCKET_GROUPS = [
     { id: 'mlb-all', name: 'Every MLB ballpark', league: 'MLB', icon: 'baseball', teams: byLeague('MLB') },
     { id: 'nfl-all', name: 'Every NFL stadium', league: 'NFL', icon: 'football', teams: byLeague('NFL') },
     { id: 'nba-all', name: 'Every NBA arena', league: 'NBA', icon: 'basketball', teams: byLeague('NBA') },
+    { id: 'nhl-all', name: 'Every NHL arena', league: 'NHL', icon: 'hockey', teams: byLeague('NHL') },
   ] },
   { id: 'cfb', name: 'College football conferences', lists: [
     { id: 'cfb-sec', name: 'SEC stadiums', league: 'CFB', teams: cfb('bama arkansas aub uf uga kentucky lsu mississippi-state missouri oklahoma ole-miss sc tenn tex tamu vanderbilt') },
@@ -43,10 +44,16 @@ export const BUCKET_GROUPS = [
     { id: 'nba-east', name: 'Eastern Conference arenas', league: 'NBA', teams: ids('nba', 'atl bos bkn cha chi cle det ind mia mil nyk orl phi tor was') },
     { id: 'nba-west', name: 'Western Conference arenas', league: 'NBA', teams: ids('nba', 'dal den gsw hou lac lal mem min nop okc phx por sac sas uta') },
   ] },
+  { id: 'nhl-div', name: 'NHL divisions', lists: [
+    { id: 'nhl-atlantic', name: 'Atlantic Division arenas', league: 'NHL', teams: ids('nhl', 'bos buf det fla mtl ott tbl tor') },
+    { id: 'nhl-metropolitan', name: 'Metropolitan Division arenas', league: 'NHL', teams: ids('nhl', 'car cbj njd nyi nyr phi pit wsh') },
+    { id: 'nhl-central', name: 'Central Division arenas', league: 'NHL', teams: ids('nhl', 'chi col dal min nsh stl uta wpg') },
+    { id: 'nhl-pacific', name: 'Pacific Division arenas', league: 'NHL', teams: ids('nhl', 'ana cgy edm lak sea sjs van veg') },
+  ] },
 ];
 
 const homeOf = teamId => VENUES.find(v => !v.former && v.teams.includes(teamId))?.id;
-const GROUP_ICON = { cfb: 'stadium', 'mlb-div': 'pennant', 'nfl-div': 'pennant', 'nba-conf': 'pennant' };
+const GROUP_ICON = { cfb: 'stadium', 'mlb-div': 'pennant', 'nfl-div': 'pennant', 'nba-conf': 'pennant', 'nhl-div': 'pennant' };
 for (const g of BUCKET_GROUPS) for (const l of g.lists) {
   l.group = g.id;
   l.icon ||= GROUP_ICON[g.id];

@@ -29,7 +29,7 @@ export function renderVenues(root) {
   root.innerHTML = `
   <section class="page-head">
     <h1>Venues</h1>
-    <p class="muted">${VENUES.length.toLocaleString()} venues across the NFL, college football, MLB and the NBA.</p>
+    <p class="muted">${VENUES.length.toLocaleString()} venues across the NFL, college football, MLB, the NBA and the NHL.</p>
   </section>
   <section class="section venue-browse" data-browser></section>
   <div class="filters">

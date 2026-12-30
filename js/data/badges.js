@@ -516,9 +516,9 @@ export const BADGES = [
   {
     "id": "green-thumb",
     "name": "Green Thumb",
-    "league": "CFB",
-    "description": "Attend a Ohio State or Stanford Home Game",
-    "notes": "Maple Leafs when NHL",
+    "league": "CFB/NHL",
+    "description": "Attend an Ohio State, Stanford or Toronto Maple Leafs home game",
+    "notes": "Maple Leafs added with the NHL",
     "difficulty": "Medium",
     "region": "California, Ohio"
   },

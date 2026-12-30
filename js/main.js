@@ -36,7 +36,7 @@ const ROUTES = [
   [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],
   [/^\/badges$/, renderBadges, 'passport'],
   [/^\/bucket-lists$/, renderBucketLists, 'passport'],
-  [/^\/rivalries(?:\/(NFL|CFB|MLB|NBA))?$/, renderRivalries, 'rankings'],
+  [/^\/rivalries(?:\/(NFL|CFB|MLB|NBA|NHL))?$/, renderRivalries, 'rankings'],
 ];
 
 let cleanup = null;

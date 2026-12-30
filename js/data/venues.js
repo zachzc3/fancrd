@@ -103,6 +103,39 @@ export const TEAMS = Object.fromEntries([
   T('nba-tor', 'Toronto Raptors', 'TOR', 'NBA', '#ce1141', '#000000'),
   T('nba-uta', 'Utah Jazz', 'UTA', 'NBA', '#002b5c', '#f9a01b'),
   T('nba-was', 'Washington Wizards', 'WAS', 'NBA', '#002b5c', '#e31837'),
+  // NHL (franchise colors and names from the NHL cross-era sim)
+  T('nhl-ana', 'Anaheim Ducks', 'ANA', 'NHL', '#F47A38', '#B9975B'),
+  T('nhl-bos', 'Boston Bruins', 'BOS', 'NHL', '#FFB81C', '#000000'),
+  T('nhl-buf', 'Buffalo Sabres', 'BUF', 'NHL', '#003087', '#FFB81C'),
+  T('nhl-car', 'Carolina Hurricanes', 'CAR', 'NHL', '#CE1126', '#000000'),
+  T('nhl-cbj', 'Columbus Blue Jackets', 'CBJ', 'NHL', '#002654', '#CE1126'),
+  T('nhl-cgy', 'Calgary Flames', 'CGY', 'NHL', '#C8102E', '#F1BE48'),
+  T('nhl-chi', 'Chicago Blackhawks', 'CHI', 'NHL', '#CF0A2C', '#000000'),
+  T('nhl-col', 'Colorado Avalanche', 'COL', 'NHL', '#6F263D', '#236192'),
+  T('nhl-dal', 'Dallas Stars', 'DAL', 'NHL', '#006847', '#8F8F8C'),
+  T('nhl-det', 'Detroit Red Wings', 'DET', 'NHL', '#CE1126', '#FFFFFF'),
+  T('nhl-edm', 'Edmonton Oilers', 'EDM', 'NHL', '#041E42', '#FF4C00'),
+  T('nhl-fla', 'Florida Panthers', 'FLA', 'NHL', '#C8102E', '#041E42'),
+  T('nhl-lak', 'Los Angeles Kings', 'LA', 'NHL', '#111111', '#A2AAAD'),
+  T('nhl-min', 'Minnesota Wild', 'MIN', 'NHL', '#154734', '#A6192E'),
+  T('nhl-mtl', 'Montreal Canadiens', 'MTL', 'NHL', '#AF1E2D', '#192168'),
+  T('nhl-njd', 'New Jersey Devils', 'NJ', 'NHL', '#CE1126', '#000000'),
+  T('nhl-nsh', 'Nashville Predators', 'NSH', 'NHL', '#FFB81C', '#041E42'),
+  T('nhl-nyi', 'New York Islanders', 'NYI', 'NHL', '#00539B', '#F47D30'),
+  T('nhl-nyr', 'New York Rangers', 'NYR', 'NHL', '#0038A8', '#CE1126'),
+  T('nhl-ott', 'Ottawa Senators', 'OTT', 'NHL', '#C52032', '#C2912C'),
+  T('nhl-phi', 'Philadelphia Flyers', 'PHI', 'NHL', '#F74902', '#000000'),
+  T('nhl-pit', 'Pittsburgh Penguins', 'PIT', 'NHL', '#000000', '#FCB514'),
+  T('nhl-sea', 'Seattle Kraken', 'SEA', 'NHL', '#001628', '#99D9D9'),
+  T('nhl-sjs', 'San Jose Sharks', 'SJ', 'NHL', '#006D75', '#EA7200'),
+  T('nhl-stl', 'St. Louis Blues', 'STL', 'NHL', '#002F87', '#FCB514'),
+  T('nhl-tbl', 'Tampa Bay Lightning', 'TB', 'NHL', '#002868', '#FFFFFF'),
+  T('nhl-tor', 'Toronto Maple Leafs', 'TOR', 'NHL', '#00205B', '#FFFFFF'),
+  T('nhl-uta', 'Utah Mammoth', 'UTA', 'NHL', '#6CACE4', '#010101'),
+  T('nhl-van', 'Vancouver Canucks', 'VAN', 'NHL', '#00205B', '#00843D'),
+  T('nhl-veg', 'Vegas Golden Knights', 'VGK', 'NHL', '#B4975A', '#333F42'),
+  T('nhl-wpg', 'Winnipeg Jets', 'WPG', 'NHL', '#041E42', '#AC162C'),
+  T('nhl-wsh', 'Washington Capitals', 'WSH', 'NHL', '#041E42', '#C8102E'),
   // CFB
   T('cfb-mich', 'Michigan Wolverines', 'MICH', 'CFB', '#00274C', '#FFCB05'),
   T('cfb-psu', 'Penn State Nittany Lions', 'PSU', 'CFB', '#041E42', '#FFFFFF'),
@@ -298,6 +331,45 @@ export const VENUES = [
   V('dowdy-ficklen', 'Dowdy-Ficklen Stadium', 'Greenville', 'NC', 35.5965, -77.3647, 'turf', 50000, ['cfb-ecu']),
   V('dix', 'Dix Stadium', 'Kent', 'OH', 41.1525, -81.3237, 'turf', 25319, ['cfb-kent']),
   V('glass-bowl', 'Glass Bowl', 'Toledo', 'OH', 41.6573, -83.6143, 'turf', 26038, ['cfb-tol']),
+  // NHL (indoor, so no surface; hockey capacity). Arenas shared with the NBA get their NHL team below
+  V('scotiabank-saddledome', 'Scotiabank Saddledome', 'Calgary', 'AB', 51.0375, -114.0519, null, 16605, ['nhl-cgy']),
+  V('honda-center', 'Honda Center', 'Anaheim', 'CA', 33.8078, -117.8767, null, 17174, ['nhl-ana']),
+  V('enterprise-center', 'Enterprise Center', 'St. Louis', 'MO', 38.6267, -90.2025, null, 18096, ['nhl-stl']),
+  V('canadian-tire-centre', 'Canadian Tire Centre', 'Ottawa', 'ON', 45.2969, -75.9272, null, 18500, ['nhl-ott']),
+  V('bell-centre', 'Bell Centre', 'Montreal', 'QC', 45.4961, -73.5694, null, 21273, ['nhl-mtl']),
+  V('benchmark-international-arena', 'Benchmark International Arena', 'Tampa', 'FL', 27.9428, -82.4519, null, 19092, ['nhl-tbl']),
+  V('keybank-center', 'KeyBank Center', 'Buffalo', 'NY', 42.875, -78.8764, null, 18595, ['nhl-buf']),
+  V('bridgestone-arena', 'Bridgestone Arena', 'Nashville', 'TN', 36.1592, -86.7786, null, 17159, ['nhl-nsh']),
+  V('amerant-bank-arena', 'Amerant Bank Arena', 'Sunrise', 'FL', 26.1583, -80.3256, null, 19250, ['nhl-fla']),
+  V('lenovo-center', 'Lenovo Center', 'Raleigh', 'NC', 35.8033, -78.7219, null, 18730, ['nhl-car']),
+  V('grand-casino-arena', 'Grand Casino Arena', 'Saint Paul', 'MN', 44.9447, -93.1011, null, 18064, ['nhl-min']),
+  V('nationwide-arena', 'Nationwide Arena', 'Columbus', 'OH', 39.9693, -83.0061, null, 18500, ['nhl-cbj']),
+  V('ppg-paints-arena', 'PPG Paints Arena', 'Pittsburgh', 'PA', 40.4394, -79.9892, null, 18087, ['nhl-pit']),
+  V('canada-life-centre', 'Canada Life Centre', 'Winnipeg', 'MB', 49.8928, -97.1436, null, 8812, ['nhl-wpg']),
+  V('rogers-place', 'Rogers Place', 'Edmonton', 'AB', 53.5469, -113.4978, null, 18347, ['nhl-edm']),
+  V('t-mobile-arena', 'T-Mobile Arena', 'Las Vegas', 'NV', 36.1028, -115.1783, null, 17500, ['nhl-veg']),
+  V('ubs-arena', 'UBS Arena', 'Elmont', 'NY', 40.7118, -73.726, null, 17255, ['nhl-nyi']),
+  // NHL, former home arenas since the 1979-80 season; listed in NHL_FORMER below
+  V('montreal-forum', 'Montreal Forum', 'Montreal', 'QC', 45.4903, -73.5847, null, 17959, ['nhl-mtl']),
+  V('detroit-olympia', 'Detroit Olympia', 'Detroit', 'MI', 42.3544, -83.1006, null, 15000, ['nhl-det']),
+  V('maple-leaf-gardens', 'Maple Leaf Gardens', 'Toronto', 'ON', 43.6622, -79.3803, null, 12473, ['nhl-tor']),
+  V('st-louis-arena', 'St. Louis Arena', 'St. Louis', 'MO', 38.6292, -90.2828, null, 14200, ['nhl-stl']),
+  V('civic-arena-pittsburgh', 'Civic Arena', 'Pittsburgh', 'PA', 40.4417, -79.99, null, 16940, ['nhl-pit']),
+  V('met-center', 'Met Center', 'Bloomington', 'MN', 44.8583, -93.24, null, 16000, ['nhl-dal']),
+  V('pacific-coliseum', 'Pacific Coliseum', 'Vancouver', 'BC', 49.2858, -123.0428, null, 15041, ['nhl-van']),
+  V('northlands-coliseum', 'Northlands Coliseum', 'Edmonton', 'AB', 53.5714, -113.4561, null, 17100, ['nhl-edm']),
+  V('colisee-de-quebec', 'Colisée de Québec', 'Quebec City', 'QC', 46.8308, -71.2464, null, 15176, ['nhl-col']),
+  V('winnipeg-arena', 'Winnipeg Arena', 'Winnipeg', 'MB', 49.8869, -97.1978, null, 10100, ['nhl-uta']),
+  V('massmutual-center', 'Springfield Civic Center', 'Springfield', 'MA', 42.1022, -72.5869, null, 6793, ['nhl-car']),
+  V('joe-louis-arena', 'Joe Louis Arena', 'Detroit', 'MI', 42.3253, -83.0514, null, 19275, ['nhl-det']),
+  V('hartford-civic-center', 'Hartford Civic Center', 'Hartford', 'CT', 41.7683, -72.6769, null, 14750, ['nhl-car']),
+  V('stampede-corral', 'Stampede Corral', 'Calgary', 'AB', 51.0375, -114.055, null, 7475, ['nhl-cgy']),
+  V('cow-palace', 'Cow Palace', 'Daly City', 'CA', 37.7067, -122.4186, null, 13550, ['nhl-sjs']),
+  V('expo-hall-tampa', 'Expo Hall', 'Tampa', 'FL', 27.9906, -82.3625, null, 10425, ['nhl-tbl']),
+  V('td-place-arena', 'Ottawa Civic Centre', 'Ottawa', 'ON', 45.3989, -75.6841, null, 10500, ['nhl-ott']),
+  V('greensboro-coliseum', 'Greensboro Coliseum', 'Greensboro', 'NC', 36.0597, -79.8256, null, null, ['nhl-car']),
+  V('desert-diamond-arena', 'Desert Diamond Arena', 'Glendale', 'AZ', 33.5319, -112.2611, null, 17125, ['nhl-uta']),
+  V('mullett-arena', 'Mullett Arena', 'Tempe', 'AZ', 33.4267, -111.9286, null, 5000, ['nhl-uta']),
 ];
 
 // Every other FBS team and college stadium, generated from CollegeFootballData (scripts/build_venues.py).
@@ -317,6 +389,33 @@ for (const id of ['superdome', 'rogers-centre', 'pontiac-silverdome-pontiac', 'a
 const FORMER = ['omni-coliseum', 'boston-garden', 'nassau-coliseum', 'rutgers-athletic-center', 'meadowlands-arena', 'prudential-center', 'charlotte-coliseum', 'chicago-stadium', 'richfield-coliseum', 'reunion-arena', 'mcnichols-arena', 'cobo-arena', 'palace-of-auburn-hills', 'oracle-arena', 'sap-center', 'the-summit', 'market-square-arena', 'buffalo-memorial-auditorium', 'san-diego-sports-arena', 'la-sports-arena', 'the-forum', 'kemper-arena', 'arco-arena-1985', 'sleep-train-arena', 'gm-place', 'the-pyramid', 'miami-arena', 'mecca-arena', 'bradley-center', 'keyarena', 'kingdome', 'tacoma-dome', 'amway-arena', 'the-spectrum', 'arizona-veterans-memorial-coliseum', 'memorial-coliseum-portland', 'hemisfair-arena', 'salt-palace', 'capital-centre'];
 for (const id of FORMER) Object.assign(VENUE_BY_ID[id], { more: true, former: true });
 
+// The NHL in buildings it shares. Today's shared homes, and old NBA arenas that were also NHL homes,
+// list both leagues' teams.
+const NHL_SHARED = { 'madison-square-garden': 'nyr', 'united-center': 'chi', 'td-garden': 'bos', 'xfinity-mobile-arena': 'phi',
+  'scotiabank-arena': 'tor', 'capital-one-arena': 'wsh', 'ball-arena': 'col', 'crypto-com-arena': 'lak',
+  'american-airlines-center': 'dal', 'little-caesars-arena': 'det', 'delta-center': 'uta',
+  'boston-garden': 'bos', 'chicago-stadium': 'chi', 'the-spectrum': 'phi', 'the-forum': 'lak', 'buffalo-memorial-auditorium': 'buf',
+  'nassau-coliseum': 'nyi', 'omni-coliseum': 'cgy', 'capital-centre': 'wsh', 'mcnichols-arena': 'njd col',
+  'meadowlands-arena': 'njd', 'miami-arena': 'fla', 'reunion-arena': 'dal' };
+for (const [id, t] of Object.entries(NHL_SHARED)) VENUE_BY_ID[id].teams.push(...t.split(' ').map(c => `nhl-${c}`));
+// Four old NBA arenas are NHL homes today (under today's name and hockey capacity). Their NBA tenant moves to
+// pastTeams, and `leagues` keeps them loggable for NBA games, so they count as the NHL team's current home only.
+const NHL_NOW = { 'sap-center': ['nhl-sjs', 'SAP Center', 17562], 'gm-place': ['nhl-van', 'Rogers Arena', 18422],
+  'prudential-center': ['nhl-njd', 'Prudential Center', 16514], 'keyarena': ['nhl-sea', 'Climate Pledge Arena', 17151] };
+for (const [id, [team, name, capacity]] of Object.entries(NHL_NOW)) {
+  const v = VENUE_BY_ID[id];
+  Object.assign(v, { pastTeams: v.teams, teams: [team], leagues: [...(v.leagues || []), 'NBA'], name, capacity });
+  delete v.more; delete v.former;
+}
+// Old NHL homes that are another league's venue today: they take NHL logs but have no NHL tenant
+for (const id of ['tropicana', 'state-farm-arena', 'mortgage-matchup-center', 'barclays-center'])
+  VENUE_BY_ID[id].leagues = [...(VENUE_BY_ID[id].leagues || []), 'NHL'];
+const NHL_FORMER = ['montreal-forum', 'detroit-olympia', 'maple-leaf-gardens', 'st-louis-arena', 'civic-arena-pittsburgh', 'met-center',
+  'pacific-coliseum', 'northlands-coliseum', 'colisee-de-quebec', 'winnipeg-arena', 'massmutual-center', 'joe-louis-arena',
+  'hartford-civic-center', 'stampede-corral', 'cow-palace', 'expo-hall-tampa', 'td-place-arena', 'greensboro-coliseum',
+  'desert-diamond-arena', 'mullett-arena'];
+for (const id of NHL_FORMER) Object.assign(VENUE_BY_ID[id], { more: true, former: true });
+
 // Old ids of merged duplicates point at the venue they became (VENUES itself lists each venue once)
 for (const [id, to] of Object.entries(CFB_ALIASES)) VENUE_BY_ID[id] = VENUE_BY_ID[to];
 
@@ -328,6 +427,7 @@ export const LEAGUES = [
   { id: 'CFB', name: 'College Football', sport: 'football' },
   { id: 'MLB', name: 'MLB', sport: 'baseball' },
   { id: 'NBA', name: 'NBA', sport: 'basketball' },
+  { id: 'NHL', name: 'NHL', sport: 'hockey' },
 ];
 export const SPORT_OF = Object.fromEntries(LEAGUES.map(l => [l.id, l.sport]));
 
@@ -338,6 +438,8 @@ const STATE_TZ = {
   CA: 'PT', OR: 'PT', WA: 'PT', NV: 'PT', AK: 'AK', HI: 'HT',
   IL: 'CT', WI: 'CT', MN: 'CT', MO: 'CT', TX: 'CT', LA: 'CT', AL: 'CT', TN: 'CT', IA: 'CT', NE: 'CT',
   KS: 'CT', OK: 'CT', AR: 'CT', MS: 'CT', ND: 'CT', SD: 'CT',
+  // Canadian provinces (Ontario and Quebec are Eastern)
+  AB: 'MT', BC: 'PT', MB: 'CT', SK: 'CT',
 };
 export const venueTzOffsetFromET = v => TZ[STATE_TZ[v.state] || 'ET'] - TZ.ET;
 

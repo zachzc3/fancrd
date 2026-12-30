@@ -121,13 +121,15 @@ const RULES = {
   'keystone-klub': c => all(new Set(c.games.map(g => g.home)), ['mlb-pit', 'mlb-phi']),
   's-t-e-a-g-l-e-s-steagles': c => all(new Set(c.games.map(g => g.home)), ['nfl-pit', 'nfl-phi']),
   'big-kitty-club': c => all(new Set(c.games.map(g => g.home)), ['nfl-det', 'mlb-det']),
-  'green-thumb': c => ({ earned: ['cfb-osu', 'cfb-stan'].some(c.hasHome) }),
+  // The badge list adds the Maple Leafs once the NHL is in
+  'green-thumb': c => ({ earned: ['cfb-osu', 'cfb-stan', 'nhl-tor'].some(c.hasHome) }),
   'the-grand-daddy-of-them-all': c => ({ earned: c.venueIds.has('rose-bowl') }),
   // NBA
   'nothing-but-net': c => count(c.nba.length, 1),
   'triple-double': c => count(c.nba.length, 10),
   'full-court-press': c => all(c.venueIds, NBA_VENUES),
-  'old-school': c => ({ earned: c.nba.some(g => g.v.former) }),
+  // A former NBA home: closed, or a building the team has since left (some are NHL homes today)
+  'old-school': c => ({ earned: c.nba.some(g => g.v.former || (!g.neutral && !g.v.teams.includes(g.home))) }),
   'the-mecca': c => ({ earned: c.nba.some(g => g.home === 'nba-nyk' && g.venue === 'madison-square-garden') }),
   'beat-la': c => ({ earned: c.nbaMatchup('nba-bos', 'nba-lal') }),
   'hallway-series': c => ({ earned: c.nbaMatchup('nba-lal', 'nba-lac') }),
