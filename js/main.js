@@ -99,8 +99,11 @@ searchInput.addEventListener('input', async () => {
     .map(v => `<a href="#/venue/${v.id}"><span class="tag">Venue</span>${venueLogos(v)} ${esc(v.name)} <small>${esc(v.city)}, ${esc(v.state)}</small></a>`);
   const teams = Object.values(TEAMS).filter(t => t.name.toLowerCase().includes(q)).slice(0, 5)
     .map(t => {
-      const v = VENUES.find(x => x.teams.includes(t.id));
-      return `<a href="#/venue/${v.id}"><span class="tag">${t.league}</span>${miniLogo(t.id)} ${esc(t.name)} <small>${esc(v.name)}</small></a>`;
+      // A team with no current or past home venue on file (a few small or defunct college programs)
+      // goes to its season checklist instead
+      const v = VENUES.find(x => x.teams.includes(t.id)) || VENUES.find(x => (x.pastTeams || []).includes(t.id));
+      const href = v ? `#/venue/${v.id}` : `#/log/season?league=${t.league}&team=${t.id}`;
+      return `<a href="${href}"><span class="tag">${t.league}</span>${miniLogo(t.id)} ${esc(t.name)} <small>${esc(v ? v.name : 'Season checklist')}</small></a>`;
     });
   const draw = fans => {
     const rows = [...venues, ...teams, ...fans];
