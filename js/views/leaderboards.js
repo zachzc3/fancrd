@@ -1,4 +1,5 @@
 // Leaderboards: most stadiums, bucket lists finished, streaks and events, for everyone or the fans you follow.
+import { navigate } from '../router.js';
 import { fetchLeaderboardFans, getProfile, isSignedIn } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { BOARDS, boardStats, rankBoard } from '../leaderboards.js';
@@ -7,7 +8,7 @@ import { esc, iconSvg, miniLogo } from '../components/ui.js';
 const TOP = 10;
 const SCOPES = [['everyone', 'Everyone'], ['following', 'Fans you follow']];
 
-const fanLink = e => (e.isMe ? '#/profile' : `#/u/${encodeURIComponent(e.fan.username)}`);
+const fanLink = e => (e.isMe ? '/profile' : `/u/${encodeURIComponent(e.fan.username)}`);
 
 function row(e, board) {
   return `<li class="${e.isMe ? 'me' : ''}"><span class="rank">${e.rank}</span>
@@ -33,7 +34,7 @@ function boardCard(entries, board) {
 }
 
 export function renderLeaderboards(root) {
-  const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  const params = new URLSearchParams(location.search);
   const scope = params.get('scope') === 'following' ? 'following' : 'everyone';
   const signedIn = isSignedIn();
   const me = getProfile();
@@ -45,10 +46,10 @@ export function renderLeaderboards(root) {
     `<button type="button" data-scope="${id}" class="${id === scope ? 'on' : ''}" aria-pressed="${id === scope}">${label}</button>`).join('')}</div>` : ''}
   ${signedIn && me.isPrivate ? '<p class="muted small">Your profile is private, so only you see yourself on these boards.</p>' : ''}
   <div id="boards"><p class="muted pad">Loading…</p></div>
-  ${signedIn ? '' : '<a class="next-up" href="#/join"><span class="eyebrow">See where you rank</span><b>Create your own Fancrd →</b></a>'}`;
+  ${signedIn ? '' : '<a class="next-up" href="/join"><span class="eyebrow">See where you rank</span><b>Create your own Fancrd →</b></a>'}`;
 
   root.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => {
-    location.hash = b.dataset.scope === 'following' ? '#/leaderboards?scope=following' : '#/leaderboards';
+    navigate(b.dataset.scope === 'following' ? '/leaderboards?scope=following' : '/leaderboards');
   }));
 
   let cancelled = false;

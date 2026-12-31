@@ -30,13 +30,13 @@ export function bucketCard(p, { open = false } = {}) {
       </div>
     </div>
     <details class="bucket__list"${open ? ' open' : ''}><summary>Show the ${p.venues.length} stadiums</summary>
-      <div class="venue-checklist">${venues.map(v => `<a href="#/venue/${v.id}" class="${p.have.includes(v.id) ? 'seen' : ''}">
+      <div class="venue-checklist">${venues.map(v => `<a href="/venue/${v.id}" class="${p.have.includes(v.id) ? 'seen' : ''}">
         <span class="check">${p.have.includes(v.id) ? '✓' : ''}</span>${venueLogos(v)}${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div>
     </details>
   </article>`;
 }
 
 // A one-line row for the profile and venue pages, linking to the list on the bucket lists page
-export const bucketRow = (p, { jump = false } = {}) => `<a class="bucket-row${p.done ? ' bucket-row--done' : ''}" href="#/bucket-lists?list=${p.id}"${jump ? ` data-jump="${p.id}"` : ''}>
+export const bucketRow = (p, { jump = false } = {}) => `<a class="bucket-row${p.done ? ' bucket-row--done' : ''}" href="/bucket-lists?list=${p.id}"${jump ? ` data-jump="${p.id}"` : ''}>
   ${bucketMedal(p, 44)}
   <span class="bucket-row__body"><b>${esc(p.name)}</b>${bucketBar(p).replace('role="progressbar"', 'aria-hidden="true"')}<small class="muted">${p.have.length} of ${p.venues.length}${p.done ? ' · Completed' : ` · ${p.left.length} to go`}</small></span></a>`;

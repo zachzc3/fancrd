@@ -1,127 +1,159 @@
 import { getLogs, getProfile, getFollowingLogs, isSignedIn } from '../store.js';
-import { SAMPLE_FRIENDS } from '../data/sample.js';
-import { VENUES, VENUE_BY_ID, TEAMS, milesBetween } from '../data/venues.js';
-import { communityRating } from '../stats.js';
-import { esc, stars, iconSvg, teamChip } from '../components/ui.js';
+import { SAMPLE_USER, SAMPLE_LOGS } from '../data/sample.js';
+import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES } from '../data/venues.js';
+import { computeStats, communityRating, byRating } from '../stats.js';
+import { evaluateBadges, DIFFICULTY_ORDER } from '../badges-engine.js';
+import { esc, iconSvg } from '../components/ui.js';
+import { fancrdCard, bindCards } from '../components/card.js';
+import { badgeArt } from '../components/badge-art.js';
 import { ticketStub, bindStubs } from '../components/stub.js';
-import { waitlistForm, bindWaitlist } from '../components/waitlist.js';
 import { venueCard } from '../components/venue-card.js';
-import { hydratePhotos, loadVenuePhotos, photoCredit } from '../photos.js';
+import { nearMeSection, bindNearMe } from '../components/near-me.js';
+import { hydratePhotos } from '../photos.js';
 import { RIVALRIES } from '../data/rivalries.js';
 import { rivalryCard, bindRivalries } from './rivalries.js';
 import { plansSection, bindPlans } from '../components/plans.js';
+import { seasonYears, seasonName } from './season.js';
+import { navigate } from '../router.js';
 
 const HOME_RIVALRIES = ['the-game', 'bears-packers', 'lakers-celtics'];
-
-// Venues on the hero's fan cards
-const HERO_VENUES = ['wrigley', 'lambeau', 'rose-bowl'];
-
-// Sample friend activity for the feed
-const ACTIVITY = [
-  ['chrisw', 'logged', 'fenway', 'Red Sox walk-off in the 9th.'],
-  ['alexg', 'earned', null, 'Luck of the Irish'],
-  ['priya', 'rated', 'dkr', 'Food 5★ — brisket tacos at the north end.'],
-  ['bigtom', 'logged', 'arrowhead', 'Stadium #58. Still the loudest.'],
-  ['lena', 'rated', 'rose-bowl', 'Parking 2★ — get there early.'],
-];
-
-// Signed-in feed: the latest games from fans you follow
-function followingFeed() {
-  const items = getFollowingLogs();
-  if (!items.length) return '<li class="muted">Follow fans to see their games here. Search for someone at the top of the page.</li>';
-  return items.map(l => `<li>
-    <a class="avatar" href="#/u/${esc(l.fan.username)}" style="--c1:${TEAMS[l.fan.favoriteTeams[0]]?.colors[0] || '#e30a0a'}">${iconSvg(l.fan.icon)}</a>
-    <div><a href="#/u/${esc(l.fan.username)}"><b>${esc(l.fan.displayName)}</b></a> logged <a href="#/venue/${esc(l.venue)}">${esc(VENUE_BY_ID[l.venue]?.name)}</a></div>
-  </li>`).join('');
-}
+const HEADLINE = '<h1>Visit. Watch it. <span class="red">Fancrd it.</span></h1>';
 
 export function renderHome(root) {
-  const me = getProfile();
-  const logs = getLogs().slice(0, 3);
-  const popular = VENUES.filter(v => !v.more).sort((a, b) => communityRating(b.id).avg - communityRating(a.id).avg).slice(0, 8);
-  const friends = Object.fromEntries(SAMPLE_FRIENDS.map(f => [f.username, f]));
-  const venueName = id => VENUE_BY_ID[id]?.name;
+  if (isSignedIn()) renderFanHome(root); else renderWelcome(root);
+}
+
+// Signed out: what Fancrd is, a way to try it, and one thing to do next
+function renderWelcome(root) {
+  const badges = evaluateBadges([], getProfile());
+  // One badge from each difficulty, then one more
+  const shown = [...DIFFICULTY_ORDER.map(d => badges.find(b => b.difficulty === d)).filter(Boolean)];
+  shown.push(badges.find(b => !shown.includes(b)));
 
   root.innerHTML = `
   <section class="hero">
     <div class="hero__copy">
-      <h1>Visit. Watch it. <span class="red">Fancrd it.</span></h1>
-      <p class="lead">Your seat. Your card. Log every game you've been to, rate every stadium, and collect badges from Lambeau to the Rose Bowl.</p>
-      ${isSignedIn() ? '' : waitlistForm()}
+      ${HEADLINE}
+      <p class="lead">Log every game you've been to, rate every stadium, and collect badges from Lambeau to the Rose Bowl.</p>
       <div class="hero__cta">
-        ${isSignedIn()
-          ? '<a class="btn btn--primary" href="#/log">Log a game</a><a class="btn btn--ghost" href="#/profile">View my Fancrd</a>'
-          : '<a class="btn btn--ghost" href="#/profile">See a sample profile</a>'}
+        <a class="btn btn--primary btn--lg" href="/join">Create your Fancrd</a>
+        <a class="btn btn--ghost btn--lg" href="#try" data-try>Try it first</a>
       </div>
-      <p class="muted small">Launching with NFL · College Football · MLB · NBA</p>
+      <p class="muted small">Free · ${LEAGUES.map(l => l.name).join(' · ')}</p>
     </div>
-    <div class="hero__cards">
-      ${HERO_VENUES.map(id => VENUE_BY_ID[id]).map(v => `<div class="photo-card">
-        <a class="photo-card__img" href="#/venue/${v.id}" aria-label="${esc(v.name)}" data-photo="${v.id}" style="--c1:${TEAMS[v.teams[0]].colors[0]};--c2:${TEAMS[v.teams[0]].colors[1]}">
-          <img class="photo-card__logo" src="logo.png" alt="">
-        </a>
-        <a class="photo-card__name" href="#/venue/${v.id}">${esc(v.name)}</a>
-        <div class="photo-card__meta"><span>${esc(v.city)}, ${esc(v.state)}</span></div>
-      </div>`).join('')}
-      <p class="hero__credit" data-hero-credit></p>
+    <div class="hero__sample">
+      ${fancrdCard(SAMPLE_USER, computeStats(SAMPLE_LOGS), { size: 'fc--lg' })}
+      <p class="muted small">Sample card. Tap ⟲ to flip it, or <a href="/profile">see the full sample profile</a>.</p>
     </div>
+  </section>
+
+  <section class="try-it" id="try">
+    <div><h2>Which games were you at?</h2>
+      <p class="muted">Pick a team and a season, then check off the games. No account needed.</p></div>
+    <form class="season-controls" data-try-form>
+      <label class="field"><span>Team</span><select name="team" required><option value="">Choose a team</option>${LEAGUES.map(l =>
+        `<optgroup label="${esc(l.name)}">${Object.values(TEAMS).filter(t => t.league === l.id).sort((a, b) => a.name.localeCompare(b.name))
+          .map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label class="field"><span>Season</span><select name="season" disabled><option value="">Choose a team first</option></select></label>
+      <button class="btn btn--primary" type="submit">Show the games</button>
+    </form>
   </section>
 
   <section class="features">
-    <a class="feature" href="#/log">${iconSvg('baseball')}<h3>Log every game</h3><p>Date, teams, score, who you went with. Your ticket-stub collection builds itself.</p></a>
-    <a class="feature" href="#/venues">${iconSvg('pennant')}<h3>Rate the venue</h3><p>Food, seats, parking, transit. Know before you go.</p></a>
-    <a class="feature" href="#/passport">${iconSvg('trophy')}<h3>Fill your passport</h3><p>Badges for rivalries, road trips, doubleheaders and holiday games.</p></a>
+    <a class="feature" href="/season">${iconSvg('baseball')}<h3>Log every game</h3><p>Date, teams, score, who you went with. Your ticket-stub collection builds itself.</p></a>
+    <a class="feature" href="/venues">${iconSvg('pennant')}<h3>Rate the venue</h3><p>Food, seats, parking, transit. Help the next fan know before they go.</p></a>
+    <a class="feature" href="/recap">${iconSvg('trophy')}<h3>Card your year</h3><p>Every game and every new stadium, on one page you can share. See a sample year.</p></a>
   </section>
 
-  <a class="recap-promo" href="#/recap">
-    <div class="recap-promo__photos">${['fenway', 'notre-dame', 'arrowhead'].map(id => `<div data-photo="${id}"></div>`).join('')}</div>
-    <div class="recap-promo__text"><span class="eyebrow">New</span><h2>Your year, carded</h2>
-      <p class="muted">Every game, every new stadium and your best day at the park, on one page you can share.</p>
-      <span class="btn btn--primary btn--sm">${isSignedIn() ? 'See my year in review' : 'See a sample year'}</span></div>
-  </a>
-
   <section class="section">
-    <div class="section__head"><h2>Popular venues</h2><a href="#/venues">All venues →</a></div>
-    <div class="venue-grid">
-      ${popular.map(v => venueCard(v)).join('')}
+    <div class="section__head"><h2>${badges.length} badges to collect</h2><a href="/badges">See them all →</a></div>
+    <div class="home-badges">${shown.map(b => `<a href="/badges">${badgeArt(b, { size: 96 })}<b>${esc(b.name)}</b><small class="muted">${esc(b.description)}</small></a>`).join('')}</div>
+  </section>
+
+  <section class="final-cta">
+    <h2>Your seat. Your card.</h2>
+    <a class="btn btn--primary btn--lg" href="/join">Create your Fancrd</a>
+  </section>`;
+
+  bindCards(root);
+  root.querySelector('[data-try]').addEventListener('click', e => {
+    e.preventDefault();
+    root.querySelector('#try').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    form.elements.team.focus({ preventScroll: true });
+  });
+  const form = root.querySelector('[data-try-form]');
+  const { team, season } = form.elements;
+  const fillSeasons = async () => {
+    const picked = team.value;
+    const league = TEAMS[picked]?.league;
+    const years = league ? await seasonYears(league) : [];
+    if (picked !== team.value) return;
+    season.disabled = !years.length;
+    season.innerHTML = years.map(y => `<option value="${y}">${seasonName(league, y)}</option>`).join('') || '<option value="">Choose a team first</option>';
+  };
+  team.addEventListener('change', fillSeasons);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const p = { league: TEAMS[team.value].league, team: team.value };
+    if (season.value) p.season = season.value;
+    navigate('/season?' + new URLSearchParams(p));
+  });
+}
+
+// The latest games from fans you follow
+function followingFeed() {
+  const items = getFollowingLogs();
+  if (!items.length) return '<li class="muted">Follow fans to see their games here. Search for someone at the top of the page.</li>';
+  return items.map(l => `<li>
+    <a class="avatar" href="/u/${esc(l.fan.username)}" style="--c1:${TEAMS[l.fan.favoriteTeams[0]]?.colors[0] || '#e30a0a'}">${iconSvg(l.fan.icon)}</a>
+    <div><a href="/u/${esc(l.fan.username)}"><b>${esc(l.fan.displayName)}</b></a> logged <a href="/venue/${esc(l.venue)}">${esc(VENUE_BY_ID[l.venue]?.name)}</a></div>
+  </li>`).join('');
+}
+
+function renderFanHome(root) {
+  const me = getProfile();
+  const logs = getLogs();
+  const featured = VENUES.filter(v => !v.more).sort(byRating).slice(0, 8);
+  const rated = featured.every(v => communityRating(v.id).reviews);
+
+  root.innerHTML = `
+  <section class="hero">
+    <div class="hero__copy">
+      ${HEADLINE}
+      <p class="lead">Your seat. Your card. Where were you this week?</p>
+      <div class="hero__cta"><a class="btn btn--primary btn--lg" href="/log">Log a game</a><a class="btn btn--ghost btn--lg" href="/profile">View my Fancrd</a></div>
+      <p class="small"><a href="/season">Log a whole season at once →</a> &nbsp; <a href="/recap">My year in review →</a></p>
     </div>
+    <div class="hero__sample">${fancrdCard(me, computeStats(logs), { size: 'fc--lg' })}</div>
   </section>
 
-  <section class="section near-me">
-    <div class="section__head"><h2>Venues near you</h2><button type="button" class="btn btn--ghost btn--sm" data-near>Use my location</button></div>
-    <p class="muted small" data-near-note>Find the closest stadiums and arenas, and the nearest one you haven't been to yet. Your location stays in your browser.</p>
-    <div class="venue-grid" data-near-grid></div>
-  </section>
-
-  ${plansSection({ where: 'home', limit: 4 })}
-
-  <section class="section">
-    <div class="section__head"><h2>Rivalry polls</h2><a href="#/rivalries">All ${RIVALRIES.length} →</a></div>
-    <div class="rivalry-grid rivalry-grid--home" data-rivalries>${HOME_RIVALRIES.map(id => rivalryCard(RIVALRIES.find(r => r.id === id), { compact: true })).join('')}</div>
-  </section>
   <div class="two-col">
     <section class="section">
       <div class="section__head"><h2>Friends' activity</h2></div>
-      <ul class="feed">
-        ${isSignedIn() ? followingFeed() : ACTIVITY.map(([u, verb, venue, text]) => {
-          const f = friends[u];
-          const team = TEAMS[f.favoriteTeams[0]];
-          return `<li>
-            <a class="avatar" href="#/u/${u}" style="--c1:${team.colors[0]}">${iconSvg(f.icon)}</a>
-            <div><a href="#/u/${u}"><b>${esc(f.displayName)}</b></a> ${verb === 'earned' ? `earned <b>${esc(text)}</b>` : `${verb} <a href="#/venue/${venue}">${esc(venueName(venue))}</a><p class="muted">${esc(text)}</p>`}</div>
-          </li>`;
-        }).join('')}
-      </ul>
+      <ul class="feed">${followingFeed()}</ul>
     </section>
     <section class="section">
-      <div class="section__head"><h2>${esc(me.displayName)}'s latest</h2><a href="#/profile">Profile →</a></div>
-      <div class="stub-list">${logs.map(ticketStub).join('') || '<p class="muted">No games yet. <a href="#/log">Log your first one</a>.</p>'}</div>
+      <div class="section__head"><h2>${esc(me.displayName)}'s latest</h2><a href="/profile">Profile →</a></div>
+      <div class="stub-list">${logs.slice(0, 3).map(ticketStub).join('') || '<p class="muted">No games yet. <a href="/log">Log your first one</a>.</p>'}</div>
     </section>
-  </div>`;
+  </div>
 
+  ${plansSection({ where: 'home', limit: 4 })}
+  ${nearMeSection()}
+
+  <section class="section">
+    <div class="section__head"><h2>${rated ? 'Top rated venues' : 'Venues to visit'}</h2><a href="/venues">All venues →</a></div>
+    <div class="venue-grid">${featured.map(v => venueCard(v, { visited: logs.some(l => l.venue === v.id) })).join('')}</div>
+  </section>
+
+  <section class="section">
+    <div class="section__head"><h2>Rivalry polls</h2><a href="/rivalries">All ${RIVALRIES.length} →</a></div>
+    <div class="rivalry-grid rivalry-grid--home" data-rivalries>${HOME_RIVALRIES.map(id => rivalryCard(RIVALRIES.find(r => r.id === id), { compact: true })).join('')}</div>
+  </section>`;
+
+  bindCards(root);
   bindStubs(root, id => getLogs().find(l => l.id === id));
   bindPlans(root);
-  bindWaitlist(root);
   hydratePhotos(root);
   bindNearMe(root);
   const rv = root.querySelector('[data-rivalries]');
@@ -130,45 +162,5 @@ export function renderHome(root) {
     tmp.innerHTML = rivalryCard(RIVALRIES.find(r => r.id === id), { compact: true });
     rv.querySelector(`#r-${id}`).replaceWith(tmp.firstElementChild);
     hydratePhotos(rv);
-  });
-  // One credit line under the hand of cards (the cards overlap, so per-card credits would hide)
-  loadVenuePhotos(HERO_VENUES).then(found => {
-    const el = root.querySelector('[data-hero-credit]');
-    const list = HERO_VENUES.map(id => found[id] && `${esc(VENUE_BY_ID[id].name)}: ${photoCredit(found[id], { short: true }).replace('>Photo: ', '>')}`).filter(Boolean);
-    if (el && list.length) el.innerHTML = `Photos via Wikimedia Commons · ${list.join(' · ')}`;
-  });
-}
-
-// "Venues near you": asks for the browser's location only when the button is pressed and keeps
-// it on the page (nothing is saved or sent anywhere)
-function bindNearMe(root) {
-  const btn = root.querySelector('[data-near]');
-  const note = root.querySelector('[data-near-note]');
-  const grid = root.querySelector('[data-near-grid]');
-  btn.addEventListener('click', () => {
-    if (!navigator.geolocation) { note.textContent = 'This browser can’t share its location.'; return; }
-    btn.disabled = true;
-    note.textContent = 'Finding venues near you…';
-    navigator.geolocation.getCurrentPosition(pos => {
-      const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      const visited = new Set(getLogs().map(l => l.venue));
-      const near = [];
-      VENUES.filter(v => !v.former && v.teams.length && v.lat != null)
-        .map(v => ({ v, mi: milesBetween(here, v) }))
-        .sort((a, b) => a.mi - b.mi)
-        .forEach(c => { if (near.length < 8 && near.every(o => milesBetween(o.v, c.v) > 0.15)) near.push(c); });
-      const next = near.find(c => !visited.has(c.v.id));
-      const fmt = mi => mi < 1 ? 'under a mile' : `${Math.round(mi).toLocaleString()} mi away`;
-      note.innerHTML = next
-        ? `The closest venue you haven't been to: <a href="#/venue/${next.v.id}"><b>${esc(next.v.name)}</b></a>, ${fmt(next.mi)}.`
-        : 'You’ve been to every venue near you. Time for a road trip.';
-      grid.innerHTML = near.map(({ v, mi }) => venueCard(v, { visited: visited.has(v.id), extra: ` · ${fmt(mi)}` })).join('');
-      hydratePhotos(grid);
-      btn.disabled = false;
-      btn.textContent = 'Refresh';
-    }, () => {
-      note.textContent = 'Location is off for this site. Turn it on in your browser to see venues near you, or browse them all on the Venues page.';
-      btn.disabled = false;
-    }, { maximumAge: 600000, timeout: 15000 });
   });
 }

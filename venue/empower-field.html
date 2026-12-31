@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d1d1d">
+  <script>
+    // Light or dark: your saved choice, else your device's setting. Runs before the page draws
+    // so it never flashes the wrong colours.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('fancrd.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+      document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f5f3ee' : '#1d1d1d';
+    })();
+  </script>
+  <title>Empower Field at Mile High, Denver, CO · Fancrd</title>
+  <meta name="description" content="Empower Field at Mile High in Denver, CO. Home of the Denver Broncos. Capacity 76,125. Log your visits and rate it on Fancrd.">
+  <link rel="canonical" href="https://fancrd.com/venue/empower-field">
+  <link rel="icon" href="/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bungee&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Empower Field at Mile High, Denver, CO · Fancrd">
+<meta property="og:description" content="Empower Field at Mile High in Denver, CO. Home of the Denver Broncos. Capacity 76,125. Log your visits and rate it on Fancrd.">
+<meta property="og:url" content="https://fancrd.com/venue/empower-field">
+<meta property="og:image" content="https://fancrd.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <div class="preview-bar">Early access · free to join, and still being built</div>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="Fancrd home">
+        <img src="/logo.png" alt="">
+        <span>FANCRD</span>
+      </a>
+      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Main">
+        <a href="/profile" data-nav="profile">Profile</a>
+        <a href="/rankings" data-nav="rankings">Rankings</a>
+        <a href="/venues" data-nav="venues">Venues</a>
+        <a href="/passport" data-nav="passport">Passport</a>
+        <span class="nav-auth"></span>
+        <a class="btn btn--primary btn--sm" href="/season" data-log>+ Log</a>
+      </nav>
+      <div class="search">
+        <input type="search" placeholder="Search venues, teams, fans" aria-label="Search">
+        <div class="search__results" hidden></div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="app" class="wrap"><section class="page-head"><div class="eyebrow">NFL · CFB</div><h1>Empower Field at Mile High</h1>
+    <p class="muted">Denver, CO · Capacity 76,125 · Natural grass</p><p>Home of the Denver Broncos.</p>
+    <p><a href="/venues">All venues</a></p></section></main>
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span>© 2026 Fancrd · Visit. Watch it. Fancrd it. · <a href="/credits">Photo credits</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+      <nav class="social-links" aria-label="Fancrd on social media">
+        <a href="https://x.com/Fancrd" target="_blank" rel="noopener">X</a>
+        <a href="https://www.instagram.com/officialfancrd/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.tiktok.com/@officialfancrd" target="_blank" rel="noopener">TikTok</a>
+        <a href="https://www.reddit.com/r/Fancrd/" target="_blank" rel="noopener">Reddit</a>
+        <a href="https://www.facebook.com/profile.php?id=61583319068346" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://bsky.app/profile/fancrd.bsky.social" target="_blank" rel="noopener">Bluesky</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Credits: every venue photo with its author and licence, plus where logos and game data come from
 import { VENUES } from '../data/venues.js';
-import { loadVenuePhotos, venuePhoto, photoCredit } from '../photos.js';
+import { loadVenuePhotos, venuePhoto, photoCredit, sizedSrc } from '../photos.js';
 import { esc } from '../components/ui.js';
 
 export function renderCredits(root) {
@@ -12,7 +12,7 @@ export function renderCredits(root) {
   <section class="section">
     <div class="section__head"><h2>Venue photos</h2><span class="muted" data-count>Loading…</span></div>
     <p class="muted small">Photos come from Wikipedia and Wikimedia Commons and are used under the free licence shown for each one.
-      Tap a photographer's name to see the original file and its full licence. Venues without a free photo show their team colors instead.</p>
+      Photos have been resized. Tap a photographer's name to see the original file and its full licence. Venues without a free photo show their team colors instead.</p>
     <ul class="credit-list" data-list></ul>
   </section>
   <section class="section">
@@ -36,8 +36,8 @@ export function renderCredits(root) {
   const list = root.querySelector('[data-list]');
   const count = root.querySelector('[data-count]');
   const venues = VENUES.filter(v => !v.more || v.former).concat(VENUES.filter(v => v.more && !v.former));
-  // #/credits?manifest prints every photo found as JSON, for saving into js/data/venue-photos.js
-  if (location.hash.includes('manifest')) {
+  // /credits?manifest prints every photo found as JSON, for saving into js/data/venue-photos.js
+  if (location.search.includes('manifest')) {
     const pre = document.createElement('pre');
     pre.className = 'small';
     root.replaceChildren(pre);
@@ -50,8 +50,8 @@ export function renderCredits(root) {
     })();
     return;
   }
-  // #/credits?audit shows every venue as a small tile, missing photos in red, for checking picks
-  const audit = location.hash.includes('audit');
+  // /credits?audit shows every venue as a small tile, missing photos in red, for checking picks
+  const audit = location.search.includes('audit');
   const draw = () => {
     if (audit) {
       list.className = 'audit-grid';
@@ -64,8 +64,8 @@ export function renderCredits(root) {
     const rows = venues.map(v => ({ v, p: venuePhoto(v.id) })).filter(x => x.p);
     count.textContent = `${rows.length.toLocaleString()} of ${venues.length.toLocaleString()} venues`;
     list.innerHTML = rows.map(({ v, p }) => `<li>
-      <a class="credit-list__thumb" href="#/venue/${v.id}" style="background-image:url(&quot;${esc(p.src)}&quot;)" aria-label="${esc(v.name)}"></a>
-      <div><a href="#/venue/${v.id}"><b>${esc(v.name)}</b></a><div class="muted small">${photoCredit(p)}</div></div>
+      <a class="credit-list__thumb" href="/venue/${v.id}" aria-label="${esc(v.name)}"><img src="${esc(sizedSrc(p.src, 88))}" alt="" loading="lazy"></a>
+      <div><a href="/venue/${v.id}"><b>${esc(v.name)}</b></a><div class="muted small">${photoCredit(p)}</div></div>
     </li>`).join('');
   };
   draw();

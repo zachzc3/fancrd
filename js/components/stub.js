@@ -63,7 +63,7 @@ export function ticketStub(log) {
     <div class="stub__main">
       <div class="stub__top"><span class="stub__league">${esc(log.league || '')}</span><span class="stub__attended">✓ Attended</span>${log.doubleheader ? '<span class="stub__tag">DH</span>' : ''}${log.openingDay ? '<span class="stub__tag">Opening Day</span>' : ''}</div>
       <div class="stub__matchup">${matchup(log)}</div>
-      <a class="stub__venue" href="#/venue/${esc(log.venue)}" data-venue-page>${esc(v?.name)}</a>
+      <a class="stub__venue" href="/venue/${esc(log.venue)}" data-venue-page>${esc(v?.name)}</a>
       <div class="stub__meta">${esc(v?.city)}, ${esc(v?.state)}${log.time ? ' · ' + fmtTime(log.time) : ''}</div>
     </div>
     <div class="stub__tear">
@@ -99,7 +99,7 @@ export function openStubDetail(log, editable = isSignedIn(), favorites = getProf
       <div class="stub-detail__head">
         <div class="eyebrow">${esc(log.league || '')} · ${fmtDate(log.date)}${log.time ? ' · ' + fmtTime(log.time) : ''}</div>
         <h2>${esc(title)}</h2>
-        <div class="muted"><a href="#/venue/${esc(log.venue)}" data-venue-link>${esc(v?.name)}</a> — ${esc(v?.city)}, ${esc(v?.state)}${log.homeScore != null ? ` · Final ${log.awayScore}–${log.homeScore}` : ''}</div>
+        <div class="muted"><a href="/venue/${esc(log.venue)}" data-venue-link>${esc(v?.name)}</a> — ${esc(v?.city)}, ${esc(v?.state)}${log.homeScore != null ? ` · Final ${log.awayScore}–${log.homeScore}` : ''}</div>
       </div>
       ${gameDayPanel(log, favorites)}
       <div class="stub-detail__grid">
@@ -117,13 +117,13 @@ export function openStubDetail(log, editable = isSignedIn(), favorites = getProf
         <div class="ratings">
           <h3>The venue, this visit</h3>
           ${venueRatingFields(rating, { editable })}
-          <a class="small" href="#/venue/${esc(log.venue)}" data-venue-link>All your ratings of ${esc(v?.name)}</a>
-          ${(log.with || []).length ? `<div class="with">With ${log.with.map(u => `<a href="#/u/${esc(u)}">@${esc(u)}</a>`).join(', ')}</div>` : ''}
+          <a class="small" href="/venue/${esc(log.venue)}" data-venue-link>All your ratings of ${esc(v?.name)}</a>
+          ${(log.with || []).length ? `<div class="with">With ${log.with.map(u => `<a href="/u/${esc(u)}">@${esc(u)}</a>`).join(', ')}</div>` : ''}
         </div>
       </div>
       ${editable ? `<div class="actions">
         <button class="btn btn--ghost btn--danger" data-remove type="button">Remove</button>
-        <a class="btn btn--ghost" data-edit href="#/log?edit=${encodeURIComponent(log.id)}">Edit details</a>
+        <a class="btn btn--ghost" data-edit href="/log?edit=${encodeURIComponent(log.id)}">Edit details</a>
         <button class="btn btn--primary" data-save type="button">Save</button></div>` : ''}
     </div>`, {
     wide: true,

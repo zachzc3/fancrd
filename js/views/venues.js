@@ -1,10 +1,11 @@
 import { getLogs, getVenueRatings, addVenueRating, removeVenueRating, isSignedIn } from '../store.js';
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues, milesBetween } from '../data/venues.js';
-import { communityRating } from '../stats.js';
+import { communityRating, byRating } from '../stats.js';
 import { esc, stars, teamChip, fmtDate, openModal, closeModal, bindStars, toast, miniLogo, miniMatchup } from '../components/ui.js';
 import { ticketStub, bindStubs, RATING_FIELDS, venueRatingFields, bindVenueRating, missingOverall, MISSING_OVERALL } from '../components/stub.js';
 import { venueBrowser, inPlace } from '../components/venue-map.js';
 import { venueCard } from '../components/venue-card.js';
+import { nearMeSection, bindNearMe } from '../components/near-me.js';
 import { hydratePhotos, venueSummary } from '../photos.js';
 import { RIVALRIES } from '../data/rivalries.js';
 import { rivalryCard, bindRivalries, rivalryVenue } from './rivalries.js';
@@ -17,7 +18,7 @@ function bucketOnVenue(v) {
   const ids = new Set(listsWithVenue(v.id).map(l => l.id));
   if (!ids.size) return '';
   const rows = bucketProgress(getLogs()).filter(p => ids.has(p.id));
-  return `<section class="section"><div class="section__head"><h2>Bucket lists</h2><a href="#/bucket-lists">All lists →</a></div>
+  return `<section class="section"><div class="section__head"><h2>Bucket lists</h2><a href="/bucket-lists">All lists →</a></div>
     <p class="muted small">A visit here counts toward ${rows.length === 1 ? 'this list' : `these ${rows.length} lists`}.</p>
     <div class="bucket-rows">${rows.map(p => bucketRow(p)).join('')}</div></section>`;
 }
@@ -32,6 +33,7 @@ export function renderVenues(root) {
     <p class="muted">${VENUES.length.toLocaleString()} venues across the NFL, college football, MLB, the NBA and the NHL.</p>
   </section>
   <section class="section venue-browse" data-browser></section>
+  ${nearMeSection()}
   <div class="filters">
     <input type="search" placeholder="Filter by name or city" data-k="q" aria-label="Filter venues">
     <select data-k="league" aria-label="League"><option value="all">All leagues</option>${LEAGUES.map(l => `<option value="${l.id}">${l.name}</option>`).join('')}</select>
@@ -42,6 +44,7 @@ export function renderVenues(root) {
   <div class="venue-grid" id="venue-grid"></div>
   <div class="center"><button type="button" class="btn btn--ghost" data-more hidden>Show more</button></div>`;
 
+  bindNearMe(root);
   const grid = root.querySelector('#venue-grid');
   const note = root.querySelector('[data-note]');
   const more = root.querySelector('[data-more]');
@@ -59,7 +62,7 @@ export function renderVenues(root) {
       .filter(v => !q || `${v.name} ${v.city} ${v.state}`.toLowerCase().includes(q))
       .sort((a, b) => state.sort === 'name' ? a.name.localeCompare(b.name)
         : state.sort === 'capacity' ? (b.capacity || 0) - (a.capacity || 0)
-        : communityRating(b.id).avg - communityRating(a.id).avg);
+        : byRating(a, b));
     // Draw in pages so a whole state's list doesn't fetch hundreds of photos at once
     const shown = list.slice(0, state.limit);
     grid.innerHTML = shown.map(v => venueCard(v, { visited: visited.has(v.id) })).join('') || '<p class="muted">No venues match.</p>';
@@ -74,11 +77,9 @@ export function renderVenues(root) {
 
 export function renderVenue(root, id) {
   const v = VENUE_BY_ID[id];
-  if (!v) { root.innerHTML = '<section class="empty"><h1>Venue not found</h1><p><a href="#/venues">All venues</a></p></section>'; return; }
+  if (!v) { root.innerHTML = '<section class="empty"><h1>Venue not found</h1><p><a href="/venues">All venues</a></p></section>'; return; }
   const mine = getLogs().filter(l => l.venue === id);
   const r = communityRating(id);
-  // Sample category split around the community average
-  const cat = (k, i) => Math.max(1, Math.min(5, r.avg + ((k.length + i) % 3 - 1) * 0.4));
 
   root.innerHTML = `
   <section class="venue-banner" data-photo="${v.id}" style="--c1:${TEAMS[v.teams[0]]?.colors[0] || '#3a3a3a'};--c2:${TEAMS[v.teams[0]]?.colors[1] || '#1d1d1d'}">
@@ -93,17 +94,19 @@ export function renderVenue(root, id) {
       <p class="muted">${[`${esc(v.city)}, ${esc(v.state)}`, v.capacity && `Capacity ${v.capacity.toLocaleString()}`,
         v.surface && (v.surface === 'turf' ? 'Artificial turf' : 'Natural grass')].filter(Boolean).join(' · ')}</p>
       <div class="fav-teams">${v.teams.map(t => `${teamChip(t)} <span class="team-name">${esc(TEAMS[t].name)}</span>`).join('')}</div>
-      ${v.former ? '' : v.teams.slice(0, 2).map(t => `<a class="small season-link" href="#/log/season?league=${TEAMS[t].league}&team=${t}">${miniLogo(t)} Check off a whole ${esc(TEAMS[t].name)} season →</a>`).join(' ')}
+      ${v.former ? '' : v.teams.slice(0, 2).map(t => `<a class="small season-link" href="/season?league=${TEAMS[t].league}&team=${t}">${miniLogo(t)} Check off a whole ${esc(TEAMS[t].name)} season →</a>`).join(' ')}
       <div class="hero__cta">
-        <a class="btn btn--primary" href="#/log?venue=${v.id}">Log a game here</a>
-        <a class="btn btn--ghost" href="#/log?venue=${v.id}&visit=1">Just log the visit</a>
-        <a class="btn btn--ghost" href="#/plan?venue=${v.id}">I'm planning to go</a>
+        <a class="btn btn--primary" href="/log?venue=${v.id}">Log a game here</a>
+        <a class="btn btn--ghost" href="/log?venue=${v.id}&visit=1">Just log the visit</a>
+        <a class="btn btn--ghost" href="/plan?venue=${v.id}">I'm planning to go</a>
       </div>
     </div>
     <div class="score-box">
-      <div class="score-box__big">${r.avg.toFixed(1)}</div>${stars(r.avg)}
-      <div class="muted small">${r.reviews} fan ratings (sample)</div>
-      <div class="ratings">${RATING_FIELDS.map(([k, label], i) => `<div class="rating-row"><span>${label}</span>${stars(cat(k, i))}</div>`).join('')}</div>
+      ${r.reviews ? `<div class="score-box__big">${r.avg.toFixed(1)}</div>${stars(r.avg)}
+      <div class="muted small">Rated by ${r.reviews} fan${r.reviews === 1 ? '' : 's'}</div>
+      <div class="ratings">${RATING_FIELDS.filter(([k]) => r[k]).map(([k, label]) => `<div class="rating-row"><span>${label}</span>${stars(r[k])}</div>`).join('')}</div>`
+      : `<h2>No ratings yet</h2><p class="muted small">Been here? Be the first to rate the food, seats, parking and transit.</p>
+      ${isSignedIn() ? '<button type="button" class="btn btn--primary btn--sm" data-rate>Rate this venue</button>' : '<a class="btn btn--primary btn--sm" href="/join">Create your Fancrd to rate it</a>'}`}
     </div>
   </section>
   <section class="venue-about" data-about hidden></section>
@@ -132,7 +135,7 @@ export function renderVenue(root, id) {
   });
   bindStubs(root, lid => getLogs().find(l => l.id === lid));
   bindPlans(root);
-  root.querySelector('[data-rate]')?.addEventListener('click', () => rateVenue(v));
+  root.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', () => rateVenue(v)));
   root.querySelectorAll('[data-unrate]').forEach(b => b.addEventListener('click', async () => {
     if (!confirm('Delete this rating?')) return;
     try { await removeVenueRating(b.dataset.unrate); toast('Rating deleted'); } catch (ex) { toast(esc(ex.message || 'Could not delete. Please try again.')); }
@@ -145,7 +148,7 @@ function myRatings(v, visits) {
   const list = getVenueRatings().filter(r => r.venue === v.id);
   const head = `<div class="section__head"><h2>Your ratings</h2>${isSignedIn()
     ? '<button type="button" class="btn btn--ghost btn--sm" data-rate>Rate this venue</button>'
-    : '<a class="btn btn--ghost btn--sm" href="#/signin">Sign in to rate it</a>'}</div>`;
+    : '<a class="btn btn--ghost btn--sm" href="/signin">Sign in to rate it</a>'}</div>`;
   if (!list.length) return `<section class="section">${head}<p class="muted">You haven’t rated ${esc(v.name)} yet. Rate it once, or again after each visit to see how your opinion changes.</p></section>`;
   // N/A (-1) and unrated categories don't count toward an average
   const avg = k => { const xs = list.map(r => r[k]).filter(x => x > 0); return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0; };
@@ -201,7 +204,7 @@ function rivalriesHere(v) {
   const list = RIVALRIES.filter(r => rivalryVenue(r)?.id === v.id || (!v.former && (v.teams.includes(r.a) || v.teams.includes(r.b))));
   if (!list.length) return '';
   return `<section class="section">
-    <div class="section__head"><h2>Rivalry ${list.length > 1 ? 'polls' : 'poll'}</h2><a href="#/rivalries">All rivalries →</a></div>
+    <div class="section__head"><h2>Rivalry ${list.length > 1 ? 'polls' : 'poll'}</h2><a href="/rivalries">All rivalries →</a></div>
     <div class="rivalry-grid rivalry-grid--home" data-rivalries>${list.map(r => rivalryCard(r, { compact: true })).join('')}</div>
   </section>`;
 }

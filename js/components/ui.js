@@ -63,7 +63,7 @@ export function bindStars(root, onSet) {
 }
 
 // Team logo files: img/logos/<team id>.png (96px; see README for sources)
-export const teamLogo = teamId => (TEAMS[teamId] ? `img/logos/${teamId}.png` : '');
+export const teamLogo = teamId => (TEAMS[teamId] ? `/img/logos/${teamId}.png` : '');
 
 // Team chip: the team's logo on a light tile with a team-color stripe; the abbreviation shows
 // instead if the logo can't load

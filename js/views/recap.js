@@ -1,5 +1,5 @@
 // Year in review ("Fancrd Wrapped"): one year of the fan's games on a single page, with the real
-// photos of every venue they went to. #/recap shows the latest year; #/recap/2025 a given one.
+// photos of every venue they went to. /recap shows the latest year; /recap/2025 a given one.
 import { getLogs, getProfile } from '../store.js';
 import { VENUE_BY_ID, TEAMS, milesBetween } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
@@ -23,7 +23,7 @@ export function renderRecap(root, yearArg) {
   const years = [...new Set(all.map(l => l.date.slice(0, 4)))].sort().reverse();
   if (!years.length) {
     root.innerHTML = `<section class="empty"><h1>Your year in review</h1><p class="muted">Log a game and your recap starts building itself.</p>
-      <p><a class="btn btn--primary" href="#/log">Log a game</a></p></section>`;
+      <p><a class="btn btn--primary" href="/log">Log a game</a></p></section>`;
     return;
   }
   const year = years.includes(yearArg) ? yearArg : years[0];
@@ -84,7 +84,7 @@ export function renderRecap(root, yearArg) {
       <div class="eyebrow">${esc(me.displayName)} · Year in review</div>
       <h1>${year}, <span class="red">Fancrd.</span></h1>
       <p class="lead">${logs.length} ${logs.length === 1 ? 'trip' : 'trips'} to the ballpark, the stadium and the arena. Here's how your season went.</p>
-      <div class="recap-years">${years.map(y => `<a href="#/recap/${y}" class="${y === year ? 'on' : ''}">${y}</a>`).join('')}</div>
+      <div class="recap-years">${years.map(y => `<a href="/recap/${y}" class="${y === year ? 'on' : ''}">${y}</a>`).join('')}</div>
     </div>
   </section>
 
@@ -99,18 +99,18 @@ export function renderRecap(root, yearArg) {
   </section>
 
   <div class="recap-grid">
-    ${best ? `<a class="recap-card recap-card--wide" href="#/venue/${best.venue}">
+    ${best ? `<a class="recap-card recap-card--wide" href="/venue/${best.venue}">
       <div class="recap-card__photo" data-photo="${best.venue}"></div>
       <div class="recap-card__body"><span class="eyebrow">Game of the year</span>
         <h2>${teamChip(best.away, { size: 'sm' })} ${esc(team(best.away)?.short || '')} ${best.neutral ? 'vs' : '@'} ${esc(team(best.home)?.short || '')} ${teamChip(best.home, { size: 'sm' })}</h2>
         <p>${finalScore(best)}${esc(venue(best.venue).name)} · ${fmtDate(best.date)}</p>
         ${stars(best.gameRating)}${best.notes ? `<p class="muted">“${esc(best.notes)}”</p>` : ''}</div></a>` : ''}
     ${busiest ? `<div class="recap-card"><span class="eyebrow">Busiest month</span><h2>${MONTHS[busiest[0]]}</h2><p class="muted">${busiest[1]} ${busiest[1] === 1 ? 'trip' : 'trips'}</p></div>` : ''}
-    ${farthest ? `<a class="recap-card" href="#/venue/${farthest.id}"><span class="eyebrow">Longest trip</span><h2>${esc(farthest.city)}</h2><p class="muted">${esc(farthest.name)} · ${Math.round(milesBetween(me.home, farthest)).toLocaleString()} mi from home</p></a>` : ''}
+    ${farthest ? `<a class="recap-card" href="/venue/${farthest.id}"><span class="eyebrow">Longest trip</span><h2>${esc(farthest.city)}</h2><p class="muted">${esc(farthest.name)} · ${Math.round(milesBetween(me.home, farthest)).toLocaleString()} mi from home</p></a>` : ''}
     ${Object.keys(leagueCount).length ? `<div class="recap-card"><span class="eyebrow">By league</span>
       <div class="recap-bars">${Object.entries(leagueCount).sort((a, b) => b[1] - a[1]).map(([lg, n]) => `<div><span>${lg}</span><i style="--w:${(n / games.length) * 100}%"></i><b>${n}</b></div>`).join('')}</div></div>` : ''}
     ${nemesis ? `<div class="recap-card"><span class="eyebrow">Most-seen opponent</span><h2>${teamChip(nemesis[0], { size: 'sm' })} ${esc(team(nemesis[0])?.name || '')}</h2><p class="muted">${nemesis[1]} ${nemesis[1] === 1 ? 'time' : 'times'}</p></div>` : ''}
-    ${buddy ? `<a class="recap-card" href="#/u/${esc(buddy[0])}"><span class="eyebrow">Game-day partner</span><h2>@${esc(buddy[0])}</h2><p class="muted">${buddy[1]} ${buddy[1] === 1 ? 'game' : 'games'} together</p></a>` : ''}
+    ${buddy ? `<a class="recap-card" href="/u/${esc(buddy[0])}"><span class="eyebrow">Game-day partner</span><h2>@${esc(buddy[0])}</h2><p class="muted">${buddy[1]} ${buddy[1] === 1 ? 'game' : 'games'} together</p></a>` : ''}
   </div>
 
   ${newVenues.length ? `<section class="section">
@@ -118,20 +118,20 @@ export function renderRecap(root, yearArg) {
     <div class="stamp-grid">${newVenues.map(id => {
       const v = venue(id);
       const first = logs.find(x => x.venue === id);
-      return `<a class="stamp" href="#/venue/${id}"><div class="stamp__photo" data-photo="${id}" style="--c1:${team(v.teams[0])?.colors[0] || '#333'};--c2:${team(v.teams[0])?.colors[1] || '#111'}"></div>
+      return `<a class="stamp" href="/venue/${id}"><div class="stamp__photo" data-photo="${id}" style="--c1:${team(v.teams[0])?.colors[0] || '#333'};--c2:${team(v.teams[0])?.colors[1] || '#111'}"></div>
         <div class="stamp__text"><b>${esc(v.name)}</b><small>${esc(v.city)}, ${esc(v.state)} · ${fmtDate(first.date)}</small></div></a>`;
     }).join('')}</div>
   </section>` : ''}
 
   ${newBadges.length ? `<section class="section">
-    <div class="section__head"><h2>Badges earned in ${year}</h2><a href="#/passport">Passport →</a></div>
+    <div class="section__head"><h2>Badges earned in ${year}</h2><a href="/passport">Passport →</a></div>
     <div class="badge-row">${newBadges.map(badgeTile).join('')}</div>
   </section>` : ''}
 
   <div class="recap-share">
     <button type="button" class="btn btn--primary" data-image>Download my ${year} card</button>
     <button type="button" class="btn btn--ghost" data-share>Share a link</button>
-    <a class="btn btn--ghost" href="#/log">Log another game</a>
+    <a class="btn btn--ghost" href="/log">Log another game</a>
   </div>`;
 
   hydratePhotos(root);
@@ -143,7 +143,7 @@ export function renderRecap(root, yearArg) {
     newVenues,
     highlight: best ? `${TEAMS[best.away]?.short || ''} ${best.neutral ? 'vs' : '@'} ${TEAMS[best.home]?.short || ''} · ${venue(best.venue).name}` : '',
   });
-  if (location.hash.includes('?card')) {
+  if (location.search.includes('card')) {
     const box = document.createElement('div');
     box.className = 'card-preview';
     root.prepend(box);

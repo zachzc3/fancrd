@@ -1,3 +1,4 @@
+import { navigate } from '../router.js';
 import { getLogs, getVenueRatings, getProfile, saveProfile, getFriends, getSampleFan, getSampleFanLogs, fetchFan, follow, unfollow, isSignedIn, isUsernameTaken } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { BLOCKED_USERNAME_WORDS } from '../data/sample.js';
@@ -31,9 +32,9 @@ function bucketSection(logs) {
   const progress = bucketProgress(logs);
   const rows = [...progress.filter(p => p.done), ...closestToDone(progress)].slice(0, 3);
   return `<section class="section">
-    <div class="section__head"><h2>Bucket lists</h2><a href="#/bucket-lists">All ${progress.length} lists →</a></div>
+    <div class="section__head"><h2>Bucket lists</h2><a href="/bucket-lists">All ${progress.length} lists →</a></div>
     ${rows.length ? `<div class="bucket-rows">${rows.map(p => bucketRow(p)).join('')}</div>`
-      : '<p class="muted">Log a game to start on <a href="#/bucket-lists">your first bucket list</a>, like every MLB ballpark or every SEC stadium.</p>'}
+      : '<p class="muted">Log a game to start on <a href="/bucket-lists">your first bucket list</a>, like every MLB ballpark or every SEC stadium.</p>'}
   </section>`;
 }
 
@@ -50,7 +51,7 @@ export function renderProfile(root) {
 
   root.innerHTML = `
   ${signedIn && me.username.startsWith('fan_') ? '<button class="next-up next-up--button" data-edit type="button"><span class="eyebrow">Almost there</span><b>Choose your username →</b></button>' : ''}
-  ${signedIn ? '' : '<a class="next-up" href="#/join"><span class="eyebrow">This is a sample profile</span><b>Create your own Fancrd →</b></a>'}
+  ${signedIn ? '' : '<a class="next-up" href="/join"><span class="eyebrow">This is a sample profile</span><b>Create your own Fancrd →</b></a>'}
   <section class="profile-top">
     <div class="profile-card">${fancrdCard(me, stats, { size: 'fc--lg' })}
       ${signedIn ? '<button class="btn btn--ghost btn--sm" data-edit type="button">Customize my Fancrd</button>' : ''}
@@ -67,13 +68,13 @@ export function renderProfile(root) {
         <div><b>${following.length}</b><span>Following</span></div>
       </div>
       ${stats.mostVisited ? `<div class="most-visited"><span class="eyebrow">Most visited</span>
-        <a href="#/venue/${stats.mostVisited.venue.id}">${esc(stats.mostVisited.venue.name)}</a> · ${stats.mostVisited.count} visit${stats.mostVisited.count > 1 ? 's' : ''}</div>` : ''}
-      <div class="hero__cta"><a class="btn btn--primary" href="#/passport">Open passport →</a><a class="btn btn--ghost" href="#/recap">Year in review</a></div>
+        <a href="/venue/${stats.mostVisited.venue.id}">${esc(stats.mostVisited.venue.name)}</a> · ${stats.mostVisited.count} visit${stats.mostVisited.count > 1 ? 's' : ''}</div>` : ''}
+      <div class="hero__cta"><a class="btn btn--primary" href="/passport">Open passport →</a><a class="btn btn--ghost" href="/recap">Year in review</a></div>
     </div>
   </section>
 
   <section class="section">
-    <div class="section__head"><h2>Badge showcase</h2><a href="#/passport">All ${badges.length} badges →</a></div>
+    <div class="section__head"><h2>Badge showcase</h2><a href="/passport">All ${badges.length} badges →</a></div>
     <div class="badge-row">${shown.map(badgeTile).join('') || '<p class="muted">Log a game to start earning badges.</p>'}</div>
   </section>
 
@@ -85,12 +86,12 @@ export function renderProfile(root) {
 
   <div class="two-col">
     <section class="section">
-      <div class="section__head"><h2>Latest events</h2><span class="head-links"><a href="#/log/season">Log a season</a><a href="#/log">+ Log</a></span></div>
-      <div class="stub-list">${logs.slice(0, 5).map(ticketStub).join('') || '<p class="muted">No events yet. <a href="#/log">Log your first game</a>.</p>'}</div>
+      <div class="section__head"><h2>Latest events</h2><span class="head-links"><a href="/season">Log a season</a><a href="/log">+ Log</a></span></div>
+      <div class="stub-list">${logs.slice(0, 5).map(ticketStub).join('') || '<p class="muted">No events yet. <a href="/log">Log your first game</a>.</p>'}</div>
     </section>
     <section class="section">
       <div class="section__head"><h2>Top 3 venues</h2></div>
-      <ol class="fav-venues">${favs.map(f => `<li><a href="#/venue/${f.venue.id}">${esc(f.venue.name)}</a>
+      <ol class="fav-venues">${favs.map(f => `<li><a href="/venue/${f.venue.id}">${esc(f.venue.name)}</a>
         <span>${stars(f.avg)} <small class="muted">${f.visits} visit${f.visits === 1 ? "" : "s"}</small></span></li>`).join('')}</ol>
     </section>
   </div>
@@ -104,7 +105,7 @@ export function renderProfile(root) {
 
   <section class="section">
     <div class="section__head"><h2>Following</h2>
-      <a class="section__more" href="#/compare">Fan vs. fan →</a>
+      <a class="section__more" href="/compare">Fan vs. fan →</a>
       <div class="seg"><button class="on" data-view="binder" type="button">Binder</button><button data-view="list" type="button">List</button></div>
     </div>
     <div id="following"></div>
@@ -136,15 +137,15 @@ function renderFollowing(el, people, view, page = 0) {
   if (!people.length) { el.innerHTML = '<p class="muted">Not following anyone yet. Search for a fan to get started.</p>'; return; }
   if (view === 'list') {
     el.innerHTML = `<ul class="people-list">${people.map(p => `<li>
-      <a class="avatar" href="#/u/${esc(p.username)}" style="--c1:${teamColor(p)}">${iconSvg(p.icon)}</a>
-      <a href="#/u/${esc(p.username)}"><b>${esc(p.displayName)}</b> <span class="muted">@${esc(p.username)}</span></a>${miniLogo(p.favoriteTeams?.[0], 'fan-team')}
+      <a class="avatar" href="/u/${esc(p.username)}" style="--c1:${teamColor(p)}">${iconSvg(p.icon)}</a>
+      <a href="/u/${esc(p.username)}"><b>${esc(p.displayName)}</b> <span class="muted">@${esc(p.username)}</span></a>${miniLogo(p.favoriteTeams?.[0], 'fan-team')}
       <span class="muted small">${p.stats.venues} venues</span></li>`).join('')}</ul>`;
     return;
   }
   const pages = Math.ceil(people.length / 9);
   const slice = people.slice(page * 9, page * 9 + 9);
   el.innerHTML = `<div class="binder">
-    <div class="binder__page">${slice.map(p => `<a class="sleeve" href="#/u/${esc(p.username)}">${fancrdCard(p, p.stats, { size: 'fc--sm', flippable: false })}</a>`).join('')}
+    <div class="binder__page">${slice.map(p => `<a class="sleeve" href="/u/${esc(p.username)}">${fancrdCard(p, p.stats, { size: 'fc--sm', flippable: false })}</a>`).join('')}
       ${Array.from({ length: 9 - slice.length }, () => '<div class="sleeve sleeve--empty"></div>').join('')}</div>
     <div class="binder__nav">
       <button class="btn btn--ghost btn--sm" data-pg="-1" ${page === 0 ? 'disabled' : ''} type="button">← Prev</button>
@@ -193,6 +194,10 @@ function openEditProfile(me, earned) {
       <fieldset class="field"><legend>Showcase badges (up to 10)</legend>
         <div class="chips">${earned.map(b => `<label class="chip"><input type="checkbox" name="badge" value="${b.id}" ${shown.has(b.id) ? 'checked' : ''}><span>${esc(b.name)}</span></label>`).join('') || '<span class="muted">Earn badges to show them here.</span>'}</div>
       </fieldset>
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" name="isPrivate" aria-label="Keep my game log private" ${me.isPrivate ? 'checked' : ''}><i></i></label>
+        <div><b>Keep my game log private</b><p class="muted small">Only you see your games and venue ratings, and you stay off the leaderboards. Your card stays public.</p></div>
+      </div>
       <p class="err" data-err="form"></p>
       <div class="actions"><button class="btn btn--primary" type="submit">Save card</button></div>
     </form>`, {
@@ -234,6 +239,7 @@ function openEditProfile(me, earned) {
             icon, photo, photoFile, backPhotoFile,
             favoriteTeams: [...new Set([0, 1, 2].map(i => fd.get('fav' + i)).filter(Boolean))],
             displayedBadges: fd.getAll('badge'),
+            isPrivate: fd.has('isPrivate'),
           });
           closeModal();
           toast('Your Fancrd is updated');
@@ -251,7 +257,7 @@ function drawFan(root, fan, fanLogs, { sample }) {
   const me = getProfile();
   const isFollowing = !sample && isSignedIn() && (me.following || []).includes(fan.username);
   const isMe = isSignedIn() && me.username === fan.username;
-  if (isMe) { location.hash = '#/profile'; return; }
+  if (isMe) { navigate('/profile'); return; }
   root.innerHTML = `
   <section class="profile-top">
     <div class="profile-card">${fancrdCard(fan, fan.stats, { size: 'fc--lg' })}</div>
@@ -266,9 +272,9 @@ function drawFan(root, fan, fanLogs, { sample }) {
         <div><b>${fan.stats.badges}</b><span>Badges</span></div>
       </div>
       ${sample
-        ? '<p class="muted small">Sample fan. <a href="#/join">Create your own Fancrd</a> to follow real fans.</p>'
+        ? '<p class="muted small">Sample fan. <a href="/join">Create your own Fancrd</a> to follow real fans.</p>'
         : `<button class="btn ${isFollowing ? 'btn--ghost' : 'btn--primary'}" data-follow type="button">${isFollowing ? 'Following ✓' : 'Follow'}</button>`}
-      ${fan.isPrivate ? '<p class="muted small">This fan’s game log is private.</p>' : `<p><a class="btn btn--ghost btn--sm" href="#/compare/${esc(fan.username)}">Fan vs. fan</a></p>`}
+      ${fan.isPrivate ? '<p class="muted small">This fan’s game log is private.</p>' : `<p><a class="btn btn--ghost btn--sm" href="/compare/${esc(fan.username)}">Fan vs. fan</a></p>`}
     </div>
   </section>
   ${standsSection(fanLogs, fan.favoriteTeams, { mine: false })}
@@ -278,7 +284,7 @@ function drawFan(root, fan, fanLogs, { sample }) {
   bindStubs(root, id => fanLogs.find(l => l.id === id), { editable: false, favorites: fan.favoriteTeams });
   fillStands(root, fanLogs);
   root.querySelector('[data-follow]')?.addEventListener('click', async e => {
-    if (!isSignedIn()) { location.hash = '#/join'; return; }
+    if (!isSignedIn()) { navigate('/join'); return; }
     e.target.disabled = true;
     try {
       await (isFollowing ? unfollow(fan.id) : follow(fan.id));
@@ -298,7 +304,7 @@ export function renderFriendProfile(root, username) {
     .then(result => {
       if (cancelled) return;
       if (!result) {
-        root.innerHTML = '<section class="empty"><h1>Fan not found</h1><p><a href="#/">Home</a></p></section>';
+        root.innerHTML = '<section class="empty"><h1>Fan not found</h1><p><a href="/">Home</a></p></section>';
         return;
       }
       drawFan(root, result.fan, result.logs, { sample: false });

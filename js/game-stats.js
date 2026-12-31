@@ -255,12 +255,12 @@ export async function fillStands(root, logs) {
   const games = logs.filter(l => l.home);
   const crowds = await Promise.all(games.map(async l => ({ l, n: await crowdFor(l) })));
   const top = crowds.filter(x => x.n).sort((a, b) => b.n - a.n)[0];
-  fact(el, 'crowd', top && top.n.toLocaleString('en-US'), top && `${esc(shortVenue(top.l.venue))}, ${top.l.date.slice(0, 4)}`, top && `#/venue/${top.l.venue}`);
+  fact(el, 'crowd', top && top.n.toLocaleString('en-US'), top && `${esc(shortVenue(top.l.venue))}, ${top.l.date.slice(0, 4)}`, top && `/venue/${top.l.venue}`);
   const outdoor = logs.filter(l => roofOf(l) === 'open').slice(0, 25);
   const weather = (await Promise.all(outdoor.map(async l => ({ l, w: await weatherFor(l) })))).filter(x => x.w);
   if (weather.length < 2) { fact(el, 'cold'); fact(el, 'hot'); return; }
   weather.sort((a, b) => a.w.temp - b.w.temp);
   const [cold, hot] = [weather[0], weather[weather.length - 1]];
-  fact(el, 'cold', `${cold.w.temp}°F`, `${esc(shortVenue(cold.l.venue))}, ${cold.l.date.slice(0, 4)}`, `#/venue/${cold.l.venue}`);
-  fact(el, 'hot', `${hot.w.temp}°F`, `${esc(shortVenue(hot.l.venue))}, ${hot.l.date.slice(0, 4)}`, `#/venue/${hot.l.venue}`);
+  fact(el, 'cold', `${cold.w.temp}°F`, `${esc(shortVenue(cold.l.venue))}, ${cold.l.date.slice(0, 4)}`, `/venue/${cold.l.venue}`);
+  fact(el, 'hot', `${hot.w.temp}°F`, `${esc(shortVenue(hot.l.venue))}, ${hot.l.date.slice(0, 4)}`, `/venue/${hot.l.venue}`);
 }

@@ -1,7 +1,7 @@
 // Real venue photos from Wikipedia and Wikimedia Commons, freely licensed only, with credits.
 //
 // Order for each venue:
-//   1. A photo saved in LOCAL_PHOTOS (js/data/venue-photos.js), for any venue whose photo
+//   1. A photo saved in LOCAL_PHOTOS (js/data/local-photos.js), for any venue whose photo
 //      is stored in the repo itself, so the site needs no outside lookups for it
 //   2. A file pinned by hand in PHOTO_FILES
 //   3. The lead image of the venue's Wikipedia article (free licences only)
@@ -62,8 +62,7 @@ export const cleanAuthor = a => (a || '')
 export function venuePhoto(id) {
   const v = VENUE_BY_ID[id];
   if (!v) return null;
-  if (LOCAL_PHOTOS[v.id]) return LOCAL_PHOTOS[v.id];
-  const p = fresh(cache[v.id]) ? cache[v.id].p : null;
+  const p = LOCAL_PHOTOS[v.id] || (fresh(cache[v.id]) ? cache[v.id].p : null);
   return p && { ...p, author: cleanAuthor(p.author) };
 }
 
@@ -90,7 +89,7 @@ async function lookup(venues) {
 async function lookupBatch(batch) {
   {
     const file = {};   // venue id -> Commons file name
-    const via = {};    // venue id -> where the pick came from (for #/credits?audit)
+    const via = {};    // venue id -> where the pick came from (for /credits?audit)
     const pinned = batch.filter(v => PHOTO_FILES[v.id]);
     pinned.forEach(v => { file[v.id] = PHOTO_FILES[v.id]; via[v.id] = 'pin'; });
     const rest = batch.filter(v => !PHOTO_FILES[v.id]);
@@ -195,9 +194,11 @@ export async function venueSummary(id) {
   const v = VENUE_BY_ID[id];
   if (!v) return null;
   await loadVenuePhotos([v.id]);
-  const e = cache[v.id];
+  // Venues with a photo in the repo skip the lookup, so their summary gets its own cache entry
+  const local = LOCAL_PHOTOS[v.id];
+  const e = local ? (fresh(cache['about:' + v.id]) ? cache['about:' + v.id] : (cache['about:' + v.id] = { t: Date.now() })) : cache[v.id];
   if (e && 'summary' in e) return e.summary;
-  const title = e?.article || (PHOTO_FILES[v.id] ? titleOf(v) : null);
+  const title = local?.article || e?.article || (PHOTO_FILES[v.id] ? titleOf(v) : null);
   if (!title) return null;
   try {
     const data = await api(WP, { action: 'query', redirects: '1', prop: 'extracts', exintro: '1', explaintext: '1', exsentences: '3', titles: title });
@@ -224,6 +225,8 @@ export function photoCredit(p, { short = false } = {}) {
 // Wikimedia serves thumbnails at set widths, so a small card can ask for a smaller file
 const STEPS = [330, 500, 960, 1280];
 export function sizedSrc(src, cssWidth) {
+  // Photos kept in the repo come in two widths
+  if (src.startsWith('/img/venues/')) return cssWidth && cssWidth * Math.min(window.devicePixelRatio || 1, 2) <= 520 ? src.replace('.webp', '-s.webp') : src;
   const m = /\/thumb\/.+\/(\d+)px-[^/]+$/.exec(src);
   if (!m || !cssWidth) return src;
   const need = cssWidth * Math.min(window.devicePixelRatio || 1, 2);

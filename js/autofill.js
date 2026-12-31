@@ -6,14 +6,14 @@ let range = null;
 
 const load = (league, year) => {
   const key = `${league}/${year}`;
-  if (!files[key]) files[key] = fetch(`data/games/${key}.json`).then(r => (r.ok ? r.json() : []))
+  if (!files[key]) files[key] = fetch(`/data/games/${key}.json`).then(r => (r.ok ? r.json() : []))
     .catch(() => { delete files[key]; return []; });
   return files[key];
 };
 
 // Years we have per league: { NFL: [1999, 2026], ... }
 export async function coverage() {
-  if (!range) range = fetch('data/games/index.json').then(r => r.json()).catch(() => { range = null; return {}; });
+  if (!range) range = fetch('/data/games/index.json').then(r => r.json()).catch(() => { range = null; return {}; });
   return range;
 }
 

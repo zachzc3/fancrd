@@ -1,4 +1,5 @@
 // "Planning to go": cards for upcoming games you and the fans you follow plan to attend.
+import { navigate } from '../router.js';
 import { TEAMS, VENUE_BY_ID } from '../data/venues.js';
 import { getPlans, getFriendPlans, getLogs, addPlan, removePlan, isSignedIn, plansAvailable } from '../store.js';
 import { esc, fmtTime, iconSvg, teamChip, toast } from './ui.js';
@@ -22,8 +23,8 @@ function countdown(date) {
   return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 60 ? `In ${days} days` : `In ${Math.round(days / 30)} months`;
 }
 
-const faces = fans => `<span class="plan__faces">${fans.slice(0, 4).map(f => `<a class="avatar avatar--sm" href="#/u/${esc(f.username)}" style="--c1:${teamColor(f)}" title="@${esc(f.username)}">${iconSvg(f.icon)}</a>`).join('')}</span>`;
-const names = fans => fans.map(f => `<a href="#/u/${esc(f.username)}">${esc(f.displayName)}</a>`);
+const faces = fans => `<span class="plan__faces">${fans.slice(0, 4).map(f => `<a class="avatar avatar--sm" href="/u/${esc(f.username)}" style="--c1:${teamColor(f)}" title="@${esc(f.username)}">${iconSvg(f.icon)}</a>`).join('')}</span>`;
+const names = fans => fans.map(f => `<a href="/u/${esc(f.username)}">${esc(f.displayName)}</a>`);
 const listNames = parts => (parts.length <= 2 ? parts.join(' and ') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 // One card per game. mine: your own plan (or null); friends: fans you follow going to the same game.
@@ -37,7 +38,7 @@ function planCard(game, mine, friends, { showVenue = true } = {}) {
     : `${listNames(names(friends))} ${friends.length > 1 ? 'are' : 'is'} going`;
   let actions = '';
   if (mine && !isSignedIn()) actions = '';
-  else if (mine && past && !logged) actions = `<a class="btn btn--primary btn--sm" href="#/log?venue=${esc(game.venue)}&date=${game.date}">Did you go? Log it</a><button class="btn btn--ghost btn--sm" type="button" data-unplan="${esc(mine.id)}">Remove</button>`;
+  else if (mine && past && !logged) actions = `<a class="btn btn--primary btn--sm" href="/log?venue=${esc(game.venue)}&date=${game.date}">Did you go? Log it</a><button class="btn btn--ghost btn--sm" type="button" data-unplan="${esc(mine.id)}">Remove</button>`;
   else if (mine && !past) actions = `<button class="btn btn--ghost btn--sm" type="button" data-unplan="${esc(mine.id)}">Not going</button>`;
   else if (!mine && !past) actions = `<button class="btn btn--primary btn--sm" type="button" data-join="${esc(gameKey(game))}">I'm going too</button>`;
   const outdoor = roofOf(game) !== 'indoor';
@@ -46,7 +47,7 @@ function planCard(game, mine, friends, { showVenue = true } = {}) {
     <div class="plan__body">
       <div class="plan__top"><span class="stub__league">${esc(game.league || '')}</span><span class="plan__when">${countdown(game.date)}${game.time ? ` · ${fmtTime(game.time)}` : ''}</span></div>
       <div class="plan__title">${game.home ? teamChip(game.home, { size: 'sm' }) : ''}<b>${esc(planTitle(game))}</b></div>
-      ${showVenue ? `<a class="plan__venue" href="#/venue/${esc(game.venue)}">${esc(v?.name)} · ${esc(v?.city)}, ${esc(v?.state)}</a>` : ''}
+      ${showVenue ? `<a class="plan__venue" href="/venue/${esc(game.venue)}">${esc(v?.name)} · ${esc(v?.city)}, ${esc(v?.state)}</a>` : ''}
       <div class="plan__who">${friends.length ? faces(friends) : ''}<span>${who}</span></div>
       ${outdoor && !past ? '<div class="plan__wx muted small" data-forecast></div>' : ''}
     </div>
@@ -77,7 +78,7 @@ export function plansSection({ where = 'profile', venue = null, limit = 6 } = {}
       <p class="muted">Planning to go is almost ready. It switches on once the site's database is updated.</p></section>` : '';
   }
   const list = games({ venue, includePast: where === 'profile' }).slice(0, limit);
-  const add = `<a class="btn btn--ghost btn--sm" href="#/plan${venue ? `?venue=${esc(venue)}` : ''}">+ I'm planning to go</a>`;
+  const add = `<a class="btn btn--ghost btn--sm" href="/plan${venue ? `?venue=${esc(venue)}` : ''}">+ I'm planning to go</a>`;
   const title = where === 'profile' ? 'Planning to go' : "Who's going";
   if (!list.length) {
     if (where === 'home') return '';
@@ -87,7 +88,7 @@ export function plansSection({ where = 'profile', venue = null, limit = 6 } = {}
   return `<section class="section plans" data-plans><div class="section__head"><h2>${title}</h2>${isSignedIn() ? add : ''}</div>
     <div class="plan-list">${list.map(g => planCard(g.game, g.mine, g.friends, { showVenue: where !== 'venue' })).join('')}</div>
     ${where === 'profile' ? '<p class="muted small">Only fans you follow can see your plans.</p>' : ''}
-    ${isSignedIn() ? '' : '<p class="muted small">Sample plans. <a href="#/join">Create your Fancrd</a> to plan your own.</p>'}
+    ${isSignedIn() ? '' : '<p class="muted small">Sample plans. <a href="/join">Create your Fancrd</a> to plan your own.</p>'}
   </section>`;
 }
 
@@ -101,7 +102,7 @@ export function bindPlans(root) {
     try { await removePlan(b.dataset.unplan); toast('Removed from your plans'); } catch (ex) { b.disabled = false; toast(esc(ex.message || 'Could not remove. Please try again.')); }
   }));
   el.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', async () => {
-    if (!isSignedIn()) { location.hash = '#/join'; return; }
+    if (!isSignedIn()) { navigate('/join'); return; }
     const p = all.find(x => gameKey(x) === b.dataset.join);
     b.disabled = true;
     try { await addPlan(p); toast("You're going! The fans you follow can see it."); } catch (ex) { b.disabled = false; toast(esc(planError(ex))); }

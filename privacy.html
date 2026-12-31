@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1d1d1d">
+  <script>
+    // Light or dark: your saved choice, else your device's setting. Runs before the page draws
+    // so it never flashes the wrong colours.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('fancrd.theme'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+      document.querySelector('meta[name="theme-color"]').content = t === 'light' ? '#f5f3ee' : '#1d1d1d';
+    })();
+  </script>
+  <title>Privacy · Fancrd</title>
+  <meta name="description" content="What Fancrd saves, who can see it and how to remove it.">
+  <link rel="canonical" href="https://fancrd.com/privacy">
+  <link rel="icon" href="/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Bungee&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Privacy · Fancrd">
+<meta property="og:description" content="What Fancrd saves, who can see it and how to remove it.">
+<meta property="og:url" content="https://fancrd.com/privacy">
+<meta property="og:image" content="https://fancrd.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+  <div class="preview-bar">Early access · free to join, and still being built</div>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="brand" href="/" aria-label="Fancrd home">
+        <img src="/logo.png" alt="">
+        <span>FANCRD</span>
+      </a>
+      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Main">
+        <a href="/profile" data-nav="profile">Profile</a>
+        <a href="/rankings" data-nav="rankings">Rankings</a>
+        <a href="/venues" data-nav="venues">Venues</a>
+        <a href="/passport" data-nav="passport">Passport</a>
+        <span class="nav-auth"></span>
+        <a class="btn btn--primary btn--sm" href="/season" data-log>+ Log</a>
+      </nav>
+      <div class="search">
+        <input type="search" placeholder="Search venues, teams, fans" aria-label="Search">
+        <div class="search__results" hidden></div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v2.5M12 20v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M1.5 12H4M20 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+      </button>
+    </div>
+  </header>
+  <main id="app" class="wrap"><article class="legal"><h1>Privacy</h1><p class="muted">Last updated December 31, 2026</p>
+<p>Fancrd keeps a record of the games you go to. This page says what we save, who can see it and how to remove it.</p>
+<h2>What we save</h2>
+<ul>
+<li><b>Your account:</b> email address, username, display name and favorite teams. Passwords are handled by our account provider, Supabase; we never see them.</li>
+<li><b>What you add:</b> games and visits, who you tagged, reviews, venue ratings, notes, photos, plans to attend and fans you follow.</li>
+<li><b>Your location, only if you turn it on when you sign up:</b> used to find nearby venues and for local badges and trip distances. "Venues near you" uses your location in your browser and doesn't save it.</li>
+<li><b>Your email choice:</b> whether you want the weekly recap email.</li>
+</ul>
+<h2>Who can see it</h2>
+<ul>
+<li><b>Public by default:</b> your username, display name, card, favorite teams, who you follow, logged games (with dates, reviews and notes) and venue ratings. Uploaded photos are hidden from other fans until reviewed, but anyone with a photo's exact web address can open it.</li>
+<li><b>If you make your game log private</b> (under Customize my Fancrd): your game log and venue ratings are visible only to you. Your profile card and who you follow stay public.</li>
+<li><b>Plans to attend:</b> only fans you follow can see them, and nobody else can if your game log is private.</li>
+<li><b>Never shown to other fans:</b> your email address, saved location and email choice.</li>
+</ul>
+<p>We don't sell your information, and the site has no ads.</p>
+<h2>Services the site uses</h2>
+<p>Your browser contacts these services as you use Fancrd, and they receive standard details such as your IP address:</p>
+<ul>
+<li>Supabase: accounts and saved data</li>
+<li>GitHub Pages: website hosting</li>
+<li>Google Fonts, jsDelivr and cdnjs: fonts and code</li>
+<li>OpenStreetMap: map images</li>
+<li>Wikipedia and Wikimedia Commons: venue descriptions and some photos</li>
+<li>Open-Meteo: weather, looked up by venue and date</li>
+</ul>
+<h2>What stays in your browser</h2>
+<p>Your sign-in, light or dark setting, rivalry picks, games you check before making an account, and saved copies of venue and weather lookups. If you turn on location at sign-up, it also waits here until you confirm your email. Clearing your browser's site data removes all of it.</p>
+<h2>The earlier waitlist</h2>
+<p>If you joined the Fancrd waitlist, your email is stored in a Google Form that belongs to Fancrd. Ask us and we'll remove it.</p>
+<h2>Changing or deleting your information</h2>
+<p>You can edit your profile and delete games, ratings and plans yourself. To remove your saved location, delete your whole account or get a copy of your data, message <a href="https://www.instagram.com/officialfancrd/" target="_blank" rel="noopener">@officialfancrd on Instagram</a> or <a href="https://x.com/Fancrd" target="_blank" rel="noopener">@Fancrd on X</a>. Please don't send your password.</p>
+<h2>Children</h2>
+<p>Fancrd isn't for children under 13. If you think a child has made an account, tell us and we'll delete it.</p>
+<h2>Changes</h2>
+<p>If this policy changes, we'll update the date at the top.</p></article></main>
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <span>© 2026 Fancrd · Visit. Watch it. Fancrd it. · <a href="/credits">Photo credits</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span>
+      <nav class="social-links" aria-label="Fancrd on social media">
+        <a href="https://x.com/Fancrd" target="_blank" rel="noopener">X</a>
+        <a href="https://www.instagram.com/officialfancrd/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.tiktok.com/@officialfancrd" target="_blank" rel="noopener">TikTok</a>
+        <a href="https://www.reddit.com/r/Fancrd/" target="_blank" rel="noopener">Reddit</a>
+        <a href="https://www.facebook.com/profile.php?id=61583319068346" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://bsky.app/profile/fancrd.bsky.social" target="_blank" rel="noopener">Bluesky</a>
+      </nav>
+    </div>
+  </footer>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

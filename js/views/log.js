@@ -1,3 +1,4 @@
+import { navigate } from '../router.js';
 import { getLogs, getVenueRatings, getProfile, addLog, updateLog, getFriends, isSignedIn } from '../store.js';
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
@@ -9,15 +10,15 @@ import { openVenuePicker } from '../components/venue-map.js';
 export function renderLog(root) {
   if (!isSignedIn()) {
     root.innerHTML = `<section class="empty"><h1>Log your games</h1>
-      <p class="muted">Create a free account to save every game you've been to.</p>
-      <p><a class="btn btn--primary" href="#/join">Create your Fancrd</a></p>
-      <p class="muted small">Already have one? <a href="#/signin">Sign in</a></p></section>`;
+      <p class="muted">Create a free account to save every game you've been to, or start checking off games first.</p>
+      <p class="btn-row btn-row--center"><a class="btn btn--primary" href="/join">Create your Fancrd</a><a class="btn btn--ghost" href="/season">Try it first</a></p>
+      <p class="muted small">Already have one? <a href="/signin">Sign in</a></p></section>`;
     return;
   }
-  const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  const params = new URLSearchParams(location.search);
   const preVenue = VENUE_BY_ID[params.get('venue')];
   const me = getProfile();
-  // #/log?edit=<id>: the same form, filled with a logged event, saving over it
+  // /log?edit=<id>: the same form, filled with a logged event, saving over it
   const editing = params.get('edit') ? getLogs().find(l => l.id === params.get('edit')) : null;
   const rating = { ...(editing?.rating || {}) };
   let gameRating = editing?.gameRating || 0;
@@ -26,7 +27,7 @@ export function renderLog(root) {
   root.innerHTML = `
   <section class="page-head">${editing
     ? '<h1>Edit event</h1><p class="muted">Fix the venue, date, teams or anything else. Your photo stays.</p>'
-    : '<h1>Log an event</h1><p class="muted">Add a game you went to. It lands on your profile as a ticket stub. Went to a lot? <a href="#/log/season">Check off a whole season at once</a></p>'}</section>
+    : '<h1>Log an event</h1><p class="muted">Add a game you went to. It lands on your profile as a ticket stub. Went to a lot? <a href="/season">Check off a whole season at once</a></p>'}</section>
   <form class="form card-form" id="log-form" novalidate>
     <div class="seg seg--wide" role="tablist">
       <button type="button" data-kind="game" class="on">A game</button>
@@ -75,7 +76,7 @@ export function renderLog(root) {
       <div class="ratings ratings--inline">${venueRatingFields(rating)}</div>
     </fieldset>
     <p class="err" data-form-err></p>
-    <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">${editing ? 'Save changes' : 'Fancrd it'}</button></div>
+    <div class="actions"><a class="btn btn--ghost" href="/profile">Cancel</a><button class="btn btn--primary" type="submit">${editing ? 'Save changes' : 'Fancrd it'}</button></div>
     <p class="muted small credits">Game details from <a href="https://github.com/nflverse/nflverse-data">nflverse</a> (CC BY 4.0), <a href="https://collegefootballdata.com">CollegeFootballData.com</a>, NBA results from <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">FiveThirtyEight</a> (CC BY 4.0) and Wikipedia game logs (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), NHL results from <a href="https://github.com/fivethirtyeight/data/tree/master/nhl-forecasts">FiveThirtyEight</a> (CC BY 4.0) and Wikipedia game logs, and Retrosheet. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
   </form>`;
 
@@ -128,7 +129,7 @@ export function renderLog(root) {
   if (editing) $('venue').value = editing.venue;
   else if (preVenue) $('venue').value = preVenue.id;
   fillTeams();
-  // #/log?venue=..&date=..: from a plan's "Did you go?"
+  // /log?venue=..&date=..: from a plan's "Did you go?"
   if (!editing && /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') && params.get('date') <= today) $('date').value = params.get('date');
   if (editing) {
     $('date').value = editing.date;
@@ -243,7 +244,7 @@ export function renderLog(root) {
     button.disabled = true;
     try { await (editing ? updateLog(editing.id, log) : addLog(log)); } catch (ex) { err.textContent = ex.message || 'Could not save. Please try again.'; button.disabled = false; return; }
     const unlocked = evaluateBadges(getLogs(), getProfile()).filter(b => b.earned && !before.has(b.id));
-    location.hash = '#/profile';
+    navigate('/profile');
     toast(unlocked.length
       ? `<b>Badge${unlocked.length > 1 ? 's' : ''} unlocked!</b> ${unlocked.map(b => esc(b.name)).join(', ')}`
       : editing ? 'Saved. Your ticket stub is updated.' : 'Logged! Your ticket stub is on your profile.');

@@ -192,4 +192,4 @@ export const NO_PHOTO = [];
 
 // Photos saved in the repo by scripts/fetch_venue_photos.py. Each entry:
 // { src, w, h, author, license, licenseUrl, page }. Empty until the script runs.
-export const LOCAL_PHOTOS = {};
+export { LOCAL_PHOTOS } from './local-photos.js';

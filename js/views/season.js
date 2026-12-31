@@ -1,7 +1,9 @@
 // Log a season: pick a team and season, then check every home and road game you were at.
-// #/log/season?league=NBA&team=nba-bos&season=2024. Games already logged start checked; unchecking one
-// removes that log when saved. Signed-out visitors can try it on the sample fan; saving asks them to join.
+// /season?league=NBA&team=nba-bos&season=2024. Games already logged start checked; unchecking one
+// removes that log when saved. Signed-out visitors can try it; their picks wait in the browser until they join.
+import { navigate } from '../router.js';
 import { getLogs, getProfile, isSignedIn, saveLogBatch } from '../store.js';
+import { gameKey as key, getPending, setPending } from '../components/pending-games.js';
 import { TEAMS, LEAGUES, VENUE_BY_ID } from '../data/venues.js';
 import { evaluateBadges } from '../badges-engine.js';
 import { esc, teamChip, toast, miniLogo } from '../components/ui.js';
@@ -9,12 +11,21 @@ import { coverage, teamSeason, crossesYear } from '../autofill.js';
 
 const fmtDay = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 // Basketball names a season for both years (2024–25); football and baseball by the year it starts
-const seasonName = (league, y) => (['NBA', 'NHL'].includes(league) ? `${y}–${String(y + 1).slice(2)}` : String(y));
-const key = g => `${g.league}|${g.date}|${g.home}|${g.away}`;
+export const seasonName = (league, y) => (['NBA', 'NHL'].includes(league) ? `${y}–${String(y + 1).slice(2)}` : String(y));
+
+// Seasons a league has schedules for, newest first, up to the one being played now
+export async function seasonYears(league) {
+  const range = (await coverage())[league];
+  if (!range) return [];
+  const now = new Date();
+  const current = now.getFullYear() - (now.getMonth() < (crossesYear(league) ? 6 : 3) ? 1 : 0);
+  const last = Math.min(range[1], current);
+  return Array.from({ length: Math.max(0, last - range[0] + 1) }, (_, i) => last - i);
+}
 
 export function renderSeason(root) {
   const demo = !isSignedIn();
-  const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  const params = new URLSearchParams(location.search);
   const me = getProfile();
   const fav = me.favoriteTeams || [];
   const league = LEAGUES.some(l => l.id === params.get('league')) ? params.get('league')
@@ -23,15 +34,12 @@ export function renderSeason(root) {
   const team = TEAMS[params.get('team')]?.league === league ? params.get('team')
     : (fav.find(t => TEAMS[t]?.league === league) || teams[0].id);
   const today = new Date().toISOString().slice(0, 10);
-  const now = new Date();
-  const current = crossesYear(league) ? now.getFullYear() - (now.getMonth() < 6 ? 1 : 0)
-    : now.getFullYear() - (now.getMonth() < 3 ? 1 : 0);
   let alive = true;
 
   root.innerHTML = `
   <section class="page-head"><h1>Log a whole season</h1>
-    <p class="muted">Pick a team and season, then check every game you were at. They all land in your log at once, scores filled in. <a href="#/log">Log one game instead</a></p>
-    ${demo ? '<p class="next-up"><span class="eyebrow">Try it out</span><b>This shows the sample fan\'s games. <a href="#/join">Create your Fancrd</a> to save your own.</b></p>' : ''}</section>
+    <p class="muted">Pick a team and season, then check every game you were at. They all land in your log at once, scores filled in. <a href="/log">Log one game instead</a></p>
+    ${demo ? '<p class="next-up"><span class="eyebrow">Try it out</span><b>Check the games you were at, no account needed. <a href="/join">Create your Fancrd</a> to keep them.</b></p>' : ''}</section>
   <div class="season-controls">
     <label class="field"><span>League</span><select data-c="league">${LEAGUES.map(l => `<option value="${l.id}" ${l.id === league ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>
     <label class="field"><span>Team</span><select data-c="team">${teams.map(t => `<option value="${t.id}" ${t.id === team ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
@@ -46,7 +54,7 @@ export function renderSeason(root) {
     if (dirty() && !confirm('Leave without saving the games you checked?')) { render(); return; }
     const p = { league, team, season: sel('season').value, ...patch };
     if (patch.league) { delete p.team; delete p.season; }
-    location.hash = '#/log/season?' + new URLSearchParams(p);
+    navigate('/season?' + new URLSearchParams(p));
   };
   // Put the controls back to what's showing (after "stay" on the leave prompt)
   const render = () => { sel('league').value = league; sel('team').value = team; sel('season').value = season; };
@@ -59,9 +67,9 @@ export function renderSeason(root) {
     const range = (await coverage())[league];
     if (!alive) return;
     if (!range) { body.innerHTML = '<p class="muted">No schedules for this league yet.</p>'; return; }
-    const last = Math.min(range[1], current);
-    const years = [];
-    for (let y = last; y >= range[0]; y--) years.push(y);
+    const years = await seasonYears(league);
+    if (!alive) return;
+    const last = years[0];
     season = years.includes(+params.get('season')) ? +params.get('season') : last;
     sel('season').innerHTML = years.map(y => `<option value="${y}" ${y === season ? 'selected' : ''}>${seasonName(league, y)}</option>`).join('');
 
@@ -72,7 +80,10 @@ export function renderSeason(root) {
     // Match logged games, in order, so both games of a doubleheader can be checked
     const logged = {};
     getLogs().filter(l => l.home && l.away).forEach(l => (logged[key(l)] ||= []).push(l));
-    games.forEach(g => { g.log = logged[key(g)]?.shift() || null; g.on = !!g.log; });
+    // A visitor's earlier picks come back checked
+    const picked = {};
+    if (demo) getPending().forEach(g => (picked[key(g)] ||= []).push(g));
+    games.forEach(g => { g.log = logged[key(g)]?.shift() || null; g.on = !!(g.log || picked[key(g)]?.shift()); });
 
     const name = (id, n) => (TEAMS[id] ? TEAMS[id].name : n || 'Unknown team');
     // Venues already in the log, so road games at a new stadium stand out
@@ -97,7 +108,7 @@ export function renderSeason(root) {
 
     body.innerHTML = `
       <div class="season-bar"><span data-count></span>
-        ${demo ? '<a class="btn btn--primary" href="#/join">Create your Fancrd to save</a>' : '<button type="button" class="btn btn--primary" data-save disabled>Save</button>'}</div>
+        ${demo ? '<a class="btn btn--primary" href="/join">Create your Fancrd to keep these</a>' : '<button type="button" class="btn btn--primary" data-save disabled>Save</button>'}</div>
       <div class="season-cols">${groups.map(([title, list], gi) => `
         <section class="season-col"><header><h2>${title} <small>${list.length}</small></h2>
           <button type="button" class="link small" data-all="${gi}">Check all</button></header>
@@ -109,7 +120,13 @@ export function renderSeason(root) {
       remove: games.filter(g => !g.on && g.log),
     });
     dirty = () => { if (demo) return false; const c = changes(); return c.add.length + c.remove.length > 0; };
+    const toLog = g => ({ league, venue: g.venue, date: g.date, time: g.time || '', home: g.home, away: g.away,
+      homeScore: g.homeScore, awayScore: g.awayScore, neutral: g.neutral, extra: g.extra,
+      doubleheader: g.doubleheader, openingDay: g.openingDay, rating: {}, notes: '' });
+    const shownKeys = new Set(games.map(key));
+    const keepPicks = () => { if (demo) setPending([...getPending().filter(g => !shownKeys.has(key(g))), ...games.filter(g => g.on).map(toLog)]); };
     const sync = () => {
+      keepPicks();
       const { add, remove } = changes();
       const on = games.filter(g => g.on);
       // The team's record in the games checked, and how many stadiums they'd add
@@ -145,9 +162,7 @@ export function renderSeason(root) {
       const before = new Set(evaluateBadges(getLogs(), me).filter(b => b.earned).map(b => b.id));
       try {
         await saveLogBatch({
-          add: add.map(g => ({ league, venue: g.venue, date: g.date, time: g.time || '', home: g.home, away: g.away,
-            homeScore: g.homeScore, awayScore: g.awayScore, neutral: g.neutral, extra: g.extra,
-            doubleheader: g.doubleheader, openingDay: g.openingDay, rating: {}, notes: '' })),
+          add: add.map(toLog),
           remove: remove.map(g => g.log.id),
         });
       } catch (ex) {

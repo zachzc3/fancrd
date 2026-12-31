@@ -31,17 +31,17 @@ export function renderPassport(root) {
       <div><b>${earnedCount}<small>/${badges.length}</small></b><span>Badges</span></div>
       <div><b>${stats.venues}<small>/${VENUES.length}</small></b><span>Venues</span></div>
       <div><b>${stats.teams}<small>/${Object.keys(TEAMS).length}</small></b><span>Teams</span></div>
-      <a href="#/bucket-lists"><b>${buckets.filter(p => p.done).length}<small>/${buckets.length}</small></b><span>Bucket lists</span></a>
+      <a href="/bucket-lists"><b>${buckets.filter(p => p.done).length}<small>/${buckets.length}</small></b><span>Bucket lists</span></a>
     </div>
   </section>
-  ${nextUp ? `<a class="next-up" href="#/venue/${nextUp.id}"><span class="eyebrow">Closest venue you haven't visited</span>
+  ${nextUp ? `<a class="next-up" href="/venue/${nextUp.id}"><span class="eyebrow">Closest venue you haven't visited</span>
     <b>${esc(nextUp.name)}</b> · ${esc(nextUp.city)}, ${esc(nextUp.state)} · ${Math.round(milesBetween(me.home, nextUp))} mi away</a>` : ''}
 
   <div class="tabs" role="tablist">
     <button class="on" data-tab="badges" type="button">Badges</button>
     <button data-tab="teams" type="button">Teams seen</button>
     <button data-tab="venues" type="button">Venues</button>
-    <a href="#/bucket-lists">Bucket lists →</a>
+    <a href="/bucket-lists">Bucket lists →</a>
   </div>
 
   <section data-panel="badges">
@@ -50,7 +50,7 @@ export function renderPassport(root) {
       <select data-f="league" aria-label="League"><option value="all">Any league</option>${[...new Set(badges.map(b => b.league))].map(l => `<option>${esc(l)}</option>`).join('')}</select>
       <select data-f="difficulty" aria-label="Difficulty"><option value="all">Any difficulty</option>${DIFFICULTY_ORDER.map(d => `<option>${d}</option>`).join('')}</select>
     </div>
-    <p class="muted small">Open the <a href="#/badges">badge gallery</a> to see every design in full colour.</p>
+    <p class="muted small">Open the <a href="/badges">badge gallery</a> to see every design in full colour.</p>
     <div class="badge-grid" id="badge-grid"></div>
   </section>
 
@@ -71,7 +71,7 @@ export function renderPassport(root) {
       // The full college list runs to hundreds, so list the featured venues plus any you've been to
       const shown = all.filter(v => !v.more || stats.venueCounts[v.id]);
       return `<div class="section"><div class="section__head"><h2>${l.name}</h2><span class="muted">${seen.length}/${all.length}</span></div>
-        <div class="venue-checklist">${shown.map(v => `<a href="#/venue/${v.id}" class="${stats.venueCounts[v.id] ? 'seen' : ''}">
+        <div class="venue-checklist">${shown.map(v => `<a href="/venue/${v.id}" class="${stats.venueCounts[v.id] ? 'seen' : ''}">
           <span class="check">${stats.venueCounts[v.id] ? '✓' : ''}</span>${venueLogos(v)}${esc(v.name)} <small class="muted">${esc(v.city)}, ${esc(v.state)}</small></a>`).join('')}</div></div>`;
     }).join('')}
   </section>`;
@@ -108,7 +108,7 @@ function stamps(logs) {
     <div class="stamp-grid">${ids.map(id => {
       const v = VENUE_BY_ID[id];
       const t = TEAMS[v.teams[0]];
-      return `<a class="stamp" href="#/venue/${v.id}"><div class="stamp__photo" data-photo="${v.id}" style="--c1:${t?.colors[0] || '#333'};--c2:${t?.colors[1] || '#111'}"></div>
+      return `<a class="stamp" href="/venue/${v.id}"><div class="stamp__photo" data-photo="${v.id}" style="--c1:${t?.colors[0] || '#333'};--c2:${t?.colors[1] || '#111'}"></div>
         <div class="stamp__text"><b>${esc(v.name)}</b><small>First visit ${fmtDate(first[id].date)}${first[id].n > 1 ? ` · ${first[id].n} visits` : ''}</small></div></a>`;
     }).join('')}</div></div>`;
 }

@@ -1,4 +1,5 @@
 // Fan vs. fan: your profile next to a friend's.
+import { navigate } from '../router.js';
 import { getLogs, getProfile, getFriends, getSampleFan, getSampleFanLogs, sampleFansWithLogs, fetchFan, isSignedIn } from '../store.js';
 import { VENUE_BY_ID } from '../data/venues.js';
 import { computeStats } from '../stats.js';
@@ -45,7 +46,7 @@ function statRow(label, a, b, names) {
 const venueLinks = (ids, limit = 12) => {
   const list = [...ids].map(id => VENUE_BY_ID[id]).filter(Boolean).sort((x, y) => x.name.localeCompare(y.name));
   if (!list.length) return '<p class="muted small">None</p>';
-  const shown = list.slice(0, limit).map(v => `<li>${venueLogos(v)}<a href="#/venue/${v.id}">${esc(v.name)}</a> <small class="muted">${esc(v.city)}</small></li>`).join('');
+  const shown = list.slice(0, limit).map(v => `<li>${venueLogos(v)}<a href="/venue/${v.id}">${esc(v.name)}</a> <small class="muted">${esc(v.city)}</small></li>`).join('');
   return `<ul class="vs-venues">${shown}</ul>${list.length > limit ? `<p class="muted small">and ${list.length - limit} more</p>` : ''}`;
 };
 
@@ -82,7 +83,7 @@ function draw(root, me, them, { sample }) {
   const pct = p => (p.have.length / p.venues.length) * 100;
 
   root.innerHTML = `
-  ${sample ? '<a class="next-up" href="#/join"><span class="eyebrow">Sample fans</span><b>Create your Fancrd to compare with your friends →</b></a>' : ''}
+  ${sample ? '<a class="next-up" href="/join"><span class="eyebrow">Sample fans</span><b>Create your Fancrd to compare with your friends →</b></a>' : ''}
   <section class="vs-top">
     <div class="vs-side">
       <div class="vs-card">${fancrdCard(me.profile, me.stats)}</div>
@@ -92,7 +93,7 @@ function draw(root, me, them, { sample }) {
     <div class="vs-mid"><span class="eyebrow">Fan vs. fan</span><h1>${esc(names.me)} vs. ${esc(names.them)}</h1><p class="vs-verdict">${esc(verdict)}</p></div>
     <div class="vs-side">
       <div class="vs-card">${fancrdCard(them.profile, them.stats)}</div>
-      <div class="vs-name"><a href="#/u/${esc(them.profile.username)}"><b>${esc(them.profile.displayName)}</b></a><small>@${esc(them.profile.username)}</small></div>
+      <div class="vs-name"><a href="/u/${esc(them.profile.username)}"><b>${esc(them.profile.displayName)}</b></a><small>@${esc(them.profile.username)}</small></div>
       <div class="fav-teams">${(them.profile.favoriteTeams || []).slice(0, 3).map(id => teamChip(id, { size: 'sm' })).join('')}</div>
     </div>
   </section>
@@ -119,7 +120,7 @@ function draw(root, me, them, { sample }) {
   </section>
 
   <section class="section">
-    <div class="section__head"><h2>Badges</h2><a href="#/badges">All badges →</a></div>
+    <div class="section__head"><h2>Badges</h2><a href="/badges">All badges →</a></div>
     <div class="vs-cols">
       <div><h3>Only ${esc(names.me === 'You' ? 'you' : names.me)}</h3>${badgeList(me.badges.filter(b => !theirBadges.has(b.id)))}</div>
       <div><h3>Both</h3>${badgeList(me.badges.filter(b => theirBadges.has(b.id)))}</div>
@@ -128,10 +129,10 @@ function draw(root, me, them, { sample }) {
   </section>
 
   <section class="section">
-    <div class="section__head"><h2>Bucket lists</h2><a href="#/bucket-lists">All lists →</a></div>
+    <div class="section__head"><h2>Bucket lists</h2><a href="/bucket-lists">All lists →</a></div>
     ${buckets.length ? `<div class="vs-buckets">
       <div class="vs-bucket vs-bucket--head"><span></span><b>${esc(names.me)}</b><b>${esc(names.them)}</b></div>
-      ${buckets.map(x => `<a class="vs-bucket" href="#/bucket-lists?list=${x.me.id}">
+      ${buckets.map(x => `<a class="vs-bucket" href="/bucket-lists?list=${x.me.id}">
         <span>${esc(x.me.name)}</span>
         <span class="vs-bucket__cell${x.me.have.length > x.them.have.length ? ' vs-bucket__cell--lead' : ''}"><i class="vs-bucket__bar"><i style="width:${pct(x.me)}%"></i></i>${x.me.have.length}/${x.me.venues.length}</span>
         <span class="vs-bucket__cell${x.them.have.length > x.me.have.length ? ' vs-bucket__cell--lead' : ''}"><i class="vs-bucket__bar"><i style="width:${pct(x.them)}%"></i></i>${x.them.have.length}/${x.them.venues.length}</span>
@@ -150,9 +151,9 @@ function drawPicker(root) {
   root.innerHTML = `
   <section class="page-head"><span class="eyebrow">Fan vs. fan</span><h1>Compare with a friend</h1>
     <p class="muted">See your stadiums, badges, bucket lists and the games you both went to, side by side.</p></section>
-  ${signedIn ? '' : '<p class="muted">These sample fans have games to compare with the sample profile. <a href="#/join">Create your Fancrd</a> to compare with real friends.</p>'}
+  ${signedIn ? '' : '<p class="muted">These sample fans have games to compare with the sample profile. <a href="/join">Create your Fancrd</a> to compare with real friends.</p>'}
   ${people.length
-    ? `<div class="vs-pick">${people.map(f => `<a class="vs-pick__fan" href="#/compare/${esc(f.username)}">
+    ? `<div class="vs-pick">${people.map(f => `<a class="vs-pick__fan" href="/compare/${esc(f.username)}">
         <b>${miniLogo(f.favoriteTeams?.[0], 'fan-team')} ${esc(f.displayName)}</b><small>@${esc(f.username)} · ${f.stats?.games ?? 0} events</small><span class="btn btn--ghost btn--sm">Compare</span></a>`).join('')}</div>`
     : `<p class="muted">${me.following?.length ? 'The fans you follow keep their game logs private.' : 'Follow a fan first, then compare. Search for one at the top of the page.'}</p>`}`;
 }
@@ -164,27 +165,27 @@ export function renderCompare(root, username) {
     const logs = getSampleFanLogs(username);
     if (!fan || !logs.length) {
       root.innerHTML = `<section class="empty"><h1>Sign in to compare</h1><p>Fan vs. fan works with real fans once you have a Fancrd.</p>
-        <p><a class="btn btn--primary" href="#/join">Create your Fancrd</a></p><p><a href="#/compare">Try it with a sample fan</a></p></section>`;
+        <p><a class="btn btn--primary" href="/join">Create your Fancrd</a></p><p><a href="/compare">Try it with a sample fan</a></p></section>`;
       return;
     }
     draw(root, summarize(getProfile(), getLogs()), summarize(fan, logs), { sample: true });
     return;
   }
   const me = getProfile();
-  if (me.username === username) { location.hash = '#/compare'; return; }
+  if (me.username === username) { navigate('/compare'); return; }
   root.innerHTML = '<p class="muted pad">Loading…</p>';
   let cancelled = false;
   fetchFan(username)
     .then(result => {
       if (cancelled) return;
       if (!result) {
-        root.innerHTML = '<section class="empty"><h1>Fan not found</h1><p><a href="#/compare">Pick someone else</a></p></section>';
+        root.innerHTML = '<section class="empty"><h1>Fan not found</h1><p><a href="/compare">Pick someone else</a></p></section>';
         return;
       }
       // The database only returns a private fan's logs to that fan, so there is nothing to put side by side
       if (result.fan.isPrivate) {
         root.innerHTML = `<section class="empty"><h1>${esc(result.fan.displayName)} keeps their games private</h1>
-          <p>Fan vs. fan needs both game logs, so there's nothing to compare yet.</p><p><a href="#/compare">Pick someone else</a></p></section>`;
+          <p>Fan vs. fan needs both game logs, so there's nothing to compare yet.</p><p><a href="/compare">Pick someone else</a></p></section>`;
         return;
       }
       draw(root, summarize(me, getLogs()), summarize(result.fan, result.logs), { sample: false });

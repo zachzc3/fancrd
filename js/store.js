@@ -2,7 +2,7 @@
 // sample fan. Views read synchronously from the cache here; every write is async and throws
 // on failure so the view can show the error. Access rules live in supabase/schema.sql.
 import { SAMPLE_USER, SAMPLE_LOGS, SAMPLE_FRIENDS, SAMPLE_FRIEND_LOGS } from './data/sample.js';
-import { computeStats } from './stats.js';
+import { computeStats, setCommunityRatings } from './stats.js';
 import { evaluateBadges } from './badges-engine.js';
 import { VENUE_BY_ID } from './data/venues.js';
 import { samplePlans, sampleFriendPlans } from './data/sample-plans.js';
@@ -11,6 +11,8 @@ const SUPABASE_URL = 'https://zscqnmvjczyuzlulrnea.supabase.co';
 // Publishable key: designed to be public. Never put a secret key in this repo.
 const SUPABASE_KEY = 'sb_publishable_v7-Aesc4KdqqLYm_UqQQXw_piubhUYh';
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/+esm';
+// Emailed links and Google come back to the homepage: it's the address Supabase is set to allow
+const HOME_URL = location.origin + '/';
 const PENDING_HOME_KEY = 'fancrd.pendingHome';
 
 let db = null;
@@ -24,6 +26,7 @@ let plans = [];          // the signed-in fan's plans to go, soonest first
 let friendPlans = [];    // plans shared by fans they follow
 let plansOn = true;      // false until the plans table exists (supabase/migrations/2026-12-30-plans.sql)
 let recoveringPassword = false;
+let demo = false;        // signed out on a page that shows the sample fan (see DEMO routes in main.js)
 // Supabase's PKCE flow doesn't reliably say a sign-in came from a reset email, so the browser that
 // asked for the reset remembers it (PKCE links only work in that browser anyway)
 const RESET_KEY = 'fancrd-reset-requested';
@@ -203,6 +206,22 @@ function clearAccount() {
   friendPlans = [];
 }
 
+// Every public venue rating, for the averages on venue pages and rankings. The site still works
+// without them, so a slow or failed load just leaves venues unrated.
+async function loadCommunityRatings() {
+  const rows = [];
+  try {
+    for (let from = 0; ; from += 1000) {
+      const page = await db.from('venue_ratings').select('user_id, venue_id, overall, food, seating, amenities, parking, transit')
+        .order('id').range(from, from + 999).then(check);
+      rows.push(...page);
+      if (page.length < 1000) break;
+    }
+    setCommunityRatings(rows.map(r => ({ ...r, venue_id: VENUE_BY_ID[r.venue_id]?.id ?? r.venue_id })));
+  } catch (err) { console.warn('Venue ratings are off:', err?.message || err); }
+}
+const atMost = (ms, work) => Promise.race([work, new Promise(r => setTimeout(r, ms))]);
+
 async function refresh() {
   if (!session) { clearAccount(); return; }
   await applyPendingHome();
@@ -218,7 +237,7 @@ export async function initStore() {
     const asked = Number(localStorage.getItem(RESET_KEY));
     const fromResetLink = new URLSearchParams(location.search).has('code') && asked && Date.now() - asked < RESET_WINDOW;
     db = createClient(SUPABASE_URL, SUPABASE_KEY, {
-      // pkce returns ?code= rather than #tokens, which would collide with the hash router
+      // pkce returns ?code= rather than #tokens, which stay out of the address after sign-in
       auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true },
     });
     // Listen before the first getSession: a reset link's PASSWORD_RECOVERY event fires while the
@@ -237,7 +256,7 @@ export async function initStore() {
       recoveringPassword = true;
       localStorage.removeItem(RESET_KEY);
     }
-    await refresh();
+    await Promise.all([refresh(), atMost(3000, loadCommunityRatings())]);
   } catch (err) {
     console.error('Could not reach Supabase', err);
     session = null;
@@ -249,16 +268,20 @@ export const accountsAvailable = () => !!db;
 export const isSignedIn = () => !!(session && me);
 export const isRecoveringPassword = () => recoveringPassword;
 
-export const getProfile = () => me || SAMPLE_USER;
-export const getLogs = () => (isSignedIn() ? logs : [...SAMPLE_LOGS].sort(byNewest));
-export const getFriends = () => (isSignedIn() ? following : sampleFriends());
+// Signed out, the sample fan appears only on the demo pages; everywhere else a visitor has no games
+const GUEST = { username: '', displayName: 'Guest', favoriteTeams: [], following: [], displayedBadges: [], home: null, icon: 'baseball' };
+export const setDemo = on => { demo = on; };
+export const isDemo = () => demo && !isSignedIn();
+export const getProfile = () => me || (demo ? SAMPLE_USER : GUEST);
+export const getLogs = () => (isSignedIn() ? logs : demo ? [...SAMPLE_LOGS].sort(byNewest) : []);
+export const getFriends = () => (isSignedIn() ? following : demo ? sampleFriends() : []);
 export const getFollowingLogs = () => followingLogs;
 // Planning to go. Friends' plans are upcoming only; your own include the last 60 days.
 export const plansAvailable = () => !isSignedIn() || plansOn;
-export const getPlans = () => (isSignedIn() ? plans : samplePlans());
-export const getFriendPlans = () => (isSignedIn() ? friendPlans : sampleFriendPlans()).filter(p => p.date >= isoDay());
+export const getPlans = () => (isSignedIn() ? plans : demo ? samplePlans() : []);
+export const getFriendPlans = () => (isSignedIn() ? friendPlans : demo ? sampleFriendPlans() : []).filter(p => p.date >= isoDay());
 // Sample mode: the sample visits' ratings stand in for venue ratings
-export const getVenueRatings = () => (isSignedIn() ? venueRatings
+export const getVenueRatings = () => (isSignedIn() ? venueRatings : !demo ? []
   : SAMPLE_LOGS.filter(l => l.rating?.overall).map(l => ({ id: 'r-' + l.id, venue: l.venue, logId: l.id, date: l.date, ...l.rating }))
     .sort((a, b) => a.date.localeCompare(b.date)));
 
@@ -280,7 +303,7 @@ export async function signUp({ email, password, username, displayName, favoriteT
     email,
     password,
     options: {
-      emailRedirectTo: location.origin + location.pathname,
+      emailRedirectTo: HOME_URL,
       data: { username, display_name: displayName, favorite_team: favoriteTeam || null, weekly_email: weeklyEmail },
     },
   }).then(result => { if (result.error) throw result.error; return result; });
@@ -328,7 +351,7 @@ export async function googleEnabled() {
 export async function signInWithGoogle() {
   const { error } = await db.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: location.origin + location.pathname },
+    options: { redirectTo: HOME_URL },
   });
   if (error) throw error;
 }
@@ -339,7 +362,7 @@ export async function signOut() {
 }
 
 export async function sendPasswordReset(email) {
-  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: HOME_URL });
   if (error) throw error;
   localStorage.setItem(RESET_KEY, String(Date.now()));
 }
@@ -373,6 +396,7 @@ export async function saveProfile(patch) {
   if ('icon' in patch) row.icon = patch.icon;
   if ('cardFont' in patch) row.card_font = patch.cardFont;
   if ('displayedBadges' in patch) row.displayed_badges = patch.displayedBadges;
+  if ('isPrivate' in patch) row.is_private = patch.isPrivate;
   if (patch.photoFile) row.photo_path = await uploadPhoto(patch.photoFile, 'front');
   else if (patch.photo === null && me.photo) row.photo_path = null;
   if (patch.backPhotoFile) row.back_photo_path = await uploadPhoto(patch.backPhotoFile, 'back');
@@ -401,7 +425,7 @@ export async function addLog(log) {
     .select('id').single().then(check);
   if (log.with?.length) await setCompanions(row.id, log.with);
   if (log.rating?.overall) await saveVisitRating({ id: row.id, venue: log.venue, date: log.date }, log.rating);
-  await refresh();
+  await Promise.all([refresh(), loadCommunityRatings()]);
   notify();
   return row.id;
 }
@@ -420,13 +444,13 @@ async function saveVisitRating(log, rating, existingId = null) {
 // A venue rating not tied to a visit, from the venue page
 export async function addVenueRating({ venue, date, ...rating }) {
   await db.from('venue_ratings').insert({ ...venueRatingRow(rating), user_id: session.user.id, venue_id: venue, rated_on: date }).then(check);
-  await refresh();
+  await Promise.all([refresh(), loadCommunityRatings()]);
   notify();
 }
 
 export async function removeVenueRating(id) {
   await db.from('venue_ratings').delete().eq('id', id).then(check);
-  await refresh();
+  await Promise.all([refresh(), loadCommunityRatings()]);
   notify();
 }
 
@@ -434,7 +458,7 @@ export async function removeVenueRating(id) {
 export async function saveLogBatch({ add = [], remove = [] }) {
   if (add.length) await db.from('logs').insert(add.map(l => ({ ...logToRow(l), user_id: session.user.id }))).then(check);
   if (remove.length) await db.from('logs').delete().in('id', remove).then(check);
-  await refresh();
+  await Promise.all([refresh(), loadCommunityRatings()]);
   notify();
 }
 
@@ -448,13 +472,13 @@ export async function updateLog(id, patch) {
     const merged = { ...existing, ...patch, id };
     await saveVisitRating(merged, merged.rating, existing.venueRatingId);
   }
-  await refresh();
+  await Promise.all([refresh(), loadCommunityRatings()]);
   notify();
 }
 
 export async function removeLog(id) {
   await db.from('logs').delete().eq('id', id).then(check);
-  await refresh();
+  await Promise.all([refresh(), loadCommunityRatings()]);
   notify();
 }
 

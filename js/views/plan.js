@@ -1,4 +1,5 @@
-// #/plan: mark a game you plan to go to. The fans you follow see it on their pages.
+// /plan: mark a game you plan to go to. The fans you follow see it on their pages.
+import { navigate } from '../router.js';
 import { addPlan, getProfile, isSignedIn, plansAvailable } from '../store.js';
 import { VENUES, VENUE_BY_ID, TEAMS, LEAGUES, venueLeagues } from '../data/venues.js';
 import { esc, toast } from '../components/ui.js';
@@ -9,17 +10,17 @@ export function renderPlan(root) {
   if (!isSignedIn()) {
     root.innerHTML = `<section class="empty"><h1>Planning to go?</h1>
       <p class="muted">Create a free account to mark the games you're going to and see which friends will be there.</p>
-      <p><a class="btn btn--primary" href="#/join">Create your Fancrd</a></p>
-      <p class="muted small">Already have one? <a href="#/signin">Sign in</a></p></section>`;
+      <p><a class="btn btn--primary" href="/join">Create your Fancrd</a></p>
+      <p class="muted small">Already have one? <a href="/signin">Sign in</a></p></section>`;
     return;
   }
   if (!plansAvailable()) {
     root.innerHTML = `<section class="empty"><h1>Planning to go</h1>
       <p class="muted">This is almost ready. It switches on once the site's database is updated.</p>
-      <p><a class="btn btn--ghost" href="#/profile">Back to your profile</a></p></section>`;
+      <p><a class="btn btn--ghost" href="/profile">Back to your profile</a></p></section>`;
     return;
   }
-  const params = new URLSearchParams(location.hash.split('?')[1] || '');
+  const params = new URLSearchParams(location.search);
   const preVenue = VENUE_BY_ID[params.get('venue')];
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
   const favs = getProfile().favoriteTeams || [];
@@ -40,7 +41,7 @@ export function renderPlan(root) {
       <label class="field"><span>Opponent <small class="muted">optional</small></span><select name="away"></select></label>
     </div>
     <p class="err" data-form-err></p>
-    <div class="actions"><a class="btn btn--ghost" href="#/profile">Cancel</a><button class="btn btn--primary" type="submit">I'm going</button></div>
+    <div class="actions"><a class="btn btn--ghost" href="/profile">Cancel</a><button class="btn btn--primary" type="submit">I'm going</button></div>
     <p class="muted small">Only fans you follow can see your plans. After the game, log it in one tap.</p>
   </form>`;
 
@@ -100,7 +101,7 @@ export function renderPlan(root) {
     try {
       await addPlan({ league: $('league').value, venue: $('venue').value, date, time: $('time').value, home: $('home').value || null, away: $('away').value || null });
     } catch (ex) { err.textContent = planError(ex); button.disabled = false; return; }
-    location.hash = '#/profile';
+    navigate('/profile');
     toast("You're going! The fans you follow can see it.");
   });
 }

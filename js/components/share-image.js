@@ -27,7 +27,7 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     const p = venuePhoto(id);
     return p ? loadImage(p.src).then(img => img && { img, id, p }) : null;
   }))).filter(Boolean);
-  const logo = await loadImage('logo.png');
+  const logo = await loadImage('/logo.png');
 
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -101,7 +101,7 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     wrap(ctx, newVenues.map(id => VENUE_BY_ID[id]?.name).filter(Boolean).join('  ·  '), 60, y + 48, W - 120, 44, 2);
   }
 
-  // Footer: site, tag and photo credits (shortened; the full credits are on fancrd.com/#/credits)
+  // Footer: site, tag and photo credits (shortened; the full credits are on fancrd.com/credits)
   ctx.fillStyle = '#fff';
   ctx.font = '700 40px Oswald, sans-serif';
   ctx.fillText('fancrd.com', 60, H - 100);
@@ -117,7 +117,7 @@ export async function downloadRecapImage({ name, year, stats, venueIds, highligh
     wrap(ctx, credit, 60, H - 62, W - 120, 20, 3);
   }
 
-  // Draw into the page instead of downloading (used to check the design: #/recap?card)
+  // Draw into the page instead of downloading (used to check the design: /recap?card)
   if (preview) { c.style.width = '100%'; preview.replaceChildren(c); return; }
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   if (!blob) throw new Error('Could not make the image');

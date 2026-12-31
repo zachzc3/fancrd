@@ -1,4 +1,5 @@
 // Sign in, create account, password reset. Passwords go only to Supabase Auth.
+import { navigate } from '../router.js';
 import { signIn, signUp, signInWithGoogle, googleEnabled, sendPasswordReset, setNewPassword, isUsernameTaken, isSignedIn, accountsAvailable } from '../store.js';
 import { TEAMS } from '../data/venues.js';
 import { esc, refereeSvg, toast } from '../components/ui.js';
@@ -66,7 +67,7 @@ async function submitting(button, work) {
 
 export function renderSignIn(root) {
   if (!accountsAvailable()) return unavailable(root);
-  if (isSignedIn()) { location.hash = '#/profile'; return; }
+  if (isSignedIn()) { navigate('/profile'); return; }
   root.innerHTML = `
   <section class="auth">
     <h1>Welcome back</h1>
@@ -78,7 +79,7 @@ export function renderSignIn(root) {
       <button class="btn btn--primary btn--block" type="submit">Sign in</button>
       <button class="link" type="button" data-forgot>Forgot your password?</button>
     </form>
-    <p class="muted">New here? <a href="#/join">Create your Fancrd</a></p>
+    <p class="muted">New here? <a href="/join">Create your Fancrd</a></p>
   </section>`;
   bindGoogle(root);
   const form = root.querySelector('#signin');
@@ -89,7 +90,7 @@ export function renderSignIn(root) {
     await submitting(form.querySelector('[type=submit]'), async () => {
       try {
         await signIn(form.elements.email.value.trim(), form.elements.password.value);
-        location.hash = '#/profile';
+        navigate('/profile');
         toast('Signed in');
       } catch (ex) {
         err.textContent = friendlyAuthError(ex);
@@ -111,12 +112,12 @@ export function renderSignIn(root) {
 
 export function renderJoin(root) {
   if (!accountsAvailable()) return unavailable(root);
-  if (isSignedIn()) { location.hash = '#/profile'; return; }
+  if (isSignedIn()) { navigate('/profile'); return; }
   let home = null;
   root.innerHTML = `
   <section class="auth auth--wide">
     <h1>Create your Fancrd</h1>
-    <p class="muted">Launching with the NFL, college football, MLB, the NBA and the NHL.</p>
+    <p class="muted">Free. Covers the NFL, college football, MLB, the NBA and the NHL.</p>
     ${googleBlock}
     <form class="form" id="join" novalidate>
       <label class="field"><span>Email</span><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required><small class="err" data-err="email"></small></label>
@@ -124,9 +125,9 @@ export function renderJoin(root) {
         <label class="field"><span>Username</span><input name="username" autocomplete="username" placeholder="e.g. lambeaulover" required><small class="err" data-err="username"></small></label>
         <label class="field"><span>Display name</span><input name="displayName" maxlength="30" placeholder="Shown on your card" required><small class="err" data-err="displayName"></small></label>
       </div>
-      <label class="field"><span>Password</span><input type="password" name="password" autocomplete="new-password" required></label>
+      <label class="field"><span>Password</span><input type="password" name="password" autocomplete="new-password" required><small class="err" data-err="password"></small></label>
+      <label class="check-row"><input type="checkbox" data-show-password> Show password</label>
       ${refereeList()}
-      <label class="field"><span>Confirm password</span><input type="password" name="confirm" autocomplete="new-password" required><small class="err" data-err="confirm"></small></label>
       <label class="field"><span>Favorite team (optional)</span>
         <select name="team"><option value="">Pick later</option>${Object.values(TEAMS).sort((a, b) => a.name.localeCompare(b.name))
           .map(t => `<option value="${t.id}">${esc(t.name)} (${t.league})</option>`).join('')}</select></label>
@@ -139,9 +140,10 @@ export function renderJoin(root) {
         <div><b>Weekly Fancrd recap email</b><p class="muted small">Your recent games, the closest stadium you haven't been to, and a fan story or fun fact. Unsubscribe anytime.</p></div>
       </div>
       <p class="err" data-err="form"></p>
-      <button class="btn btn--primary btn--block" type="submit">Create account</button>
+      <button class="btn btn--primary btn--block" type="submit">Create your Fancrd</button>
+      <p class="muted small">By creating an account you agree to the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>. Your game log is public unless you make it private under Customize my Fancrd.</p>
     </form>
-    <p class="muted">Already have an account? <a href="#/signin">Sign in</a></p>
+    <p class="muted">Already have an account? <a href="/signin">Sign in</a></p>
   </section>`;
 
   bindGoogle(root);
@@ -150,6 +152,7 @@ export function renderJoin(root) {
   const setErr = (k, msg) => { form.querySelector(`[data-err=${k}]`).textContent = msg; };
 
   bindReferees(form, $('password'));
+  form.querySelector('[data-show-password]').addEventListener('change', e => { $('password').type = e.target.checked ? 'text' : 'password'; });
 
   $('location').addEventListener('change', () => {
     const note = form.querySelector('[data-loc]');
@@ -172,8 +175,7 @@ export function renderJoin(root) {
       email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'Enter a valid email.',
       username: validateUsername(username, null, null),
       displayName: displayName ? '' : 'Add a display name for your card.',
-      confirm: !passwordOk($('password').value) ? 'Your password needs a thumbs-up from every referee.'
-        : $('confirm').value === $('password').value ? '' : 'Passwords don’t match.',
+      password: passwordOk($('password').value) ? '' : 'Your password needs a thumbs-up from every referee.',
       form: '',
     };
     Object.entries(errs).forEach(([k, v]) => setErr(k, v));
@@ -191,7 +193,7 @@ export function renderJoin(root) {
             <p>We sent a confirmation link to <b>${esc(email)}</b>. Open it on this device and browser to finish creating your Fancrd.</p>
             <p class="muted small">Nothing there? Check your spam folder, or try signing in after a few minutes.</p></section>`;
         } else {
-          location.hash = '#/profile';
+          navigate('/profile');
           toast(`Welcome to Fancrd, ${esc(displayName)}!`);
         }
       } catch (ex) {
@@ -222,7 +224,7 @@ export function renderNewPassword(root) {
     await submitting(form.querySelector('[type=submit]'), async () => {
       try {
         await setNewPassword(password);
-        location.hash = '#/profile';
+        navigate('/profile');
         toast('Password updated');
       } catch (ex) {
         err.textContent = friendlyAuthError(ex);

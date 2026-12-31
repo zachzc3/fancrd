@@ -44,7 +44,7 @@ export function fancrdCard(user, stats, { size = '', flippable = true } = {}) {
       <div class="fc__face fc__front">
         <div class="fc__frame">
           ${front}
-          <img class="fc__logo" src="logo.png" alt="">
+          <img class="fc__logo" src="/logo.png" alt="">
           ${fav[0] ? `<div class="fc__team fc__team--logo" title="${esc(fav[0].name)}"><img src="${teamLogo(fav[0].id)}" alt="${esc(fav[0].short)}" onerror="this.replaceWith(this.alt)"></div>` : '<div class="fc__team">FAN</div>'}
           <div class="fc__banner"><span style="font-family:${font}">${esc(user.displayName)}</span></div>
         </div>

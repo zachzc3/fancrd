@@ -35,10 +35,22 @@ export function favoriteVenues(logs, ratings = [], n = 3) {
     .slice(0, n);
 }
 
-// Deterministic sample "community" ratings until real reviews exist
-export function communityRating(venueId) {
-  let h = 0;
-  for (const ch of venueId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const base = 3.2 + (h % 170) / 100; // 3.2 – 4.9
-  return { avg: Math.round(base * 10) / 10, reviews: 40 + (h % 900) };
+// Real venue ratings, averaged. Each fan counts once per venue (the average of their own ratings
+// there), so rating a place after every visit doesn't outweigh everyone else.
+const CATEGORIES = ['overall', 'food', 'seating', 'amenities', 'parking', 'transit'];
+const mean = xs => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+let community = {};
+export function setCommunityRatings(rows) {
+  const byVenue = {};
+  rows.forEach(r => (((byVenue[r.venue_id] ||= {})[r.user_id] ||= []).push(r)));
+  community = Object.fromEntries(Object.entries(byVenue).map(([venue, fans]) => {
+    const lists = Object.values(fans);
+    // Blank and N/A (0) categories don't count
+    const avg = k => mean(lists.map(rs => mean(rs.map(r => r[k]).filter(x => x > 0))).filter(x => x > 0));
+    return [venue, { ...Object.fromEntries(CATEGORIES.map(k => [k, avg(k)])), avg: avg('overall'), reviews: lists.length }];
+  }));
 }
+const UNRATED = { avg: 0, reviews: 0 };
+export const communityRating = venueId => community[venueId] || UNRATED;
+export const byRating = (a, b) => communityRating(b.id).avg - communityRating(a.id).avg
+  || communityRating(b.id).reviews - communityRating(a.id).reviews || (b.capacity || 0) - (a.capacity || 0);

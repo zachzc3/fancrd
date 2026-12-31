@@ -1,4 +1,4 @@
-// Badge gallery (#/badges): every badge's artwork in full colour, grouped by difficulty,
+// Badge gallery (/badges): every badge's artwork in full colour, grouped by difficulty,
 // with the ones you've earned marked. Open one to see it large.
 import { getLogs, getProfile } from '../store.js';
 import { evaluateBadges, DIFFICULTY_ORDER } from '../badges-engine.js';
@@ -19,7 +19,7 @@ export function renderBadges(root) {
   root.innerHTML = `
   <section class="page-head"><h1>Badges</h1>
     <p class="muted">${badges.length} badges to collect. ${earned ? `You've earned ${earned}. ` : ''}The shape and colour of each patch tell you how hard it is.</p>
-    <p><a class="btn btn--ghost" href="#/passport">Your passport →</a></p></section>
+    <p><a class="btn btn--ghost" href="/passport">Your passport →</a></p></section>
   ${DIFFICULTY_ORDER.map(d => {
     const list = badges.filter(b => b.difficulty === d);
     if (!list.length) return '';

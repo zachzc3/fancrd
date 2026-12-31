@@ -1,5 +1,8 @@
-// App shell: hash router, header state, global search.
-import { initStore, onChange, isSignedIn, signOut, getProfile, getFriends, searchFans, isRecoveringPassword } from './store.js';
+// App shell: page routes, header state, global search.
+import { currentPath, navigate, onNavigate, startRouter, upgradeOldLink } from './router.js';
+import { pendingBanner, bindPending } from './components/pending-games.js';
+import { renderPrivacy, renderTerms } from './views/legal.js';
+import { setDemo, initStore, onChange, isSignedIn, signOut, getProfile, searchFans, isRecoveringPassword } from './store.js';
 import { VENUES, TEAMS } from './data/venues.js';
 import { esc, closeModal, toast, miniLogo, venueLogos } from './components/ui.js';
 import { renderHome } from './views/home.js';
@@ -34,7 +37,9 @@ const ROUTES = [
   [/^\/join$/, renderJoin, ''],
   [/^\/log$/, renderLog, ''],
   [/^\/plan$/, renderPlan, ''],
-  [/^\/log\/season$/, renderSeason, ''],
+  [/^\/(?:season|log\/season)$/, renderSeason, ''],
+  [/^\/privacy$/, renderPrivacy, ''],
+  [/^\/terms$/, renderTerms, ''],
   [/^\/credits$/, renderCredits, ''],
   [/^\/recap(?:\/(\d{4}))?$/, renderRecap, 'profile'],
   [/^\/badges$/, renderBadges, 'passport'],
@@ -43,9 +48,14 @@ const ROUTES = [
   [/^\/rivalries(?:\/(NFL|CFB|MLB|NBA|NHL))?$/, renderRivalries, 'rankings'],
 ];
 
+// Signed-out visitors see the sample fan on these pages only, always with a "sample" notice
+const DEMO = new Set([renderProfile, renderPassport, renderRecap, renderBucketLists, renderCompare, renderLeaderboards]);
+// These two have no notice of their own
+const DEMO_NOTICE = new Set([renderPassport, renderRecap]);
+
 let cleanup = null;
 function route() {
-  const path = location.hash.slice(1).split('?')[0] || '/';
+  const path = currentPath();
   closeModal();
   cleanup?.();
   cleanup = null;
@@ -59,25 +69,33 @@ function route() {
     if (m) {
       document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === nav));
       app.innerHTML = '';
+      setDemo(DEMO.has(view));
       cleanup = view(app, ...m.slice(1)) || null;
+      if (!isSignedIn() && DEMO_NOTICE.has(view)) app.insertAdjacentHTML('afterbegin', '<a class="next-up" href="/join"><span class="eyebrow">This is a sample fan</span><b>Create your own Fancrd →</b></a>');
+      if (isSignedIn() && (view === renderProfile || view === renderHome)) { app.insertAdjacentHTML('afterbegin', pendingBanner()); bindPending(app); }
       const h1 = app.querySelector('h1')?.textContent.trim();
       document.title = path === '/' || !h1 ? 'Fancrd — Your digital fan passport' : `${h1} · Fancrd`;
       window.scrollTo(0, 0);
       return;
     }
   }
-  app.innerHTML = '<section class="empty"><h1>Out of bounds</h1><p><a href="#/">Back to the home screen</a></p></section>';
+  setDemo(false);
+  document.title = 'Page not found · Fancrd';
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.remove('active'));
+  app.innerHTML = '<section class="empty"><h1>Out of bounds</h1><p><a href="/">Back to the home screen</a></p></section>';
 }
 
 function renderAuthNav() {
   const el = document.querySelector('.nav-auth');
   el.innerHTML = isSignedIn()
     ? `<button class="link" type="button" data-signout>Sign out @${esc(getProfile().username)}</button>`
-    : '<a href="#/signin">Sign in</a><a href="#/join">Create account</a>';
+    : '<a href="/signin">Sign in</a><a href="/join">Create account</a>';
+  // Visitors can try the season checklist before making an account
+  document.querySelector('[data-log]').href = isSignedIn() ? '/log' : '/season';
   el.querySelector('[data-signout]')?.addEventListener('click', async () => {
     try {
       await signOut();
-      location.hash = '#/';
+      navigate('/');
       toast('Signed out');
     } catch {
       toast('Could not sign out. Please try again.');
@@ -88,7 +106,7 @@ function renderAuthNav() {
 // Global search across venues, teams and fans
 const searchInput = document.querySelector('.search input');
 const searchResults = document.querySelector('.search__results');
-const fanRow = p => `<a href="#/u/${esc(p.username)}"><span class="tag">Fan</span>${esc(p.displayName)} <small>@${esc(p.username)}</small></a>`;
+const fanRow = p => `<a href="/u/${esc(p.username)}"><span class="tag">Fan</span>${esc(p.displayName)} <small>@${esc(p.username)}</small></a>`;
 let searchRun = 0;
 searchInput.addEventListener('input', async () => {
   const run = ++searchRun;
@@ -96,13 +114,13 @@ searchInput.addEventListener('input', async () => {
   const q = raw.toLowerCase();
   if (q.length < 2) { searchResults.hidden = true; return; }
   const venues = VENUES.filter(v => `${v.name} ${v.city} ${v.state}`.toLowerCase().includes(q)).slice(0, 5)
-    .map(v => `<a href="#/venue/${v.id}"><span class="tag">Venue</span>${venueLogos(v)} ${esc(v.name)} <small>${esc(v.city)}, ${esc(v.state)}</small></a>`);
+    .map(v => `<a href="/venue/${v.id}"><span class="tag">Venue</span>${venueLogos(v)} ${esc(v.name)} <small>${esc(v.city)}, ${esc(v.state)}</small></a>`);
   const teams = Object.values(TEAMS).filter(t => t.name.toLowerCase().includes(q)).slice(0, 5)
     .map(t => {
       // A team with no current or past home venue on file (a few small or defunct college programs)
       // goes to its season checklist instead
       const v = VENUES.find(x => x.teams.includes(t.id)) || VENUES.find(x => (x.pastTeams || []).includes(t.id));
-      const href = v ? `#/venue/${v.id}` : `#/log/season?league=${t.league}&team=${t.id}`;
+      const href = v ? `/venue/${v.id}` : `/season?league=${t.league}&team=${t.id}`;
       return `<a href="${href}"><span class="tag">${t.league}</span>${miniLogo(t.id)} ${esc(t.name)} <small>${esc(v ? v.name : 'Season checklist')}</small></a>`;
     });
   const draw = fans => {
@@ -111,11 +129,9 @@ searchInput.addEventListener('input', async () => {
     searchResults.hidden = false;
   };
   draw([]);
-  // Sample fans for visitors, real fans from the database for everyone
-  const sample = isSignedIn() ? [] : getFriends().filter(p => `${p.displayName} ${p.username}`.toLowerCase().includes(q)).slice(0, 3);
   let real = [];
   try { real = await searchFans(raw); } catch { /* venues and teams still show */ }
-  if (run === searchRun) draw([...sample, ...real].map(fanRow));
+  if (run === searchRun) draw(real.map(fanRow));
 });
 searchResults.addEventListener('click', () => { searchResults.hidden = true; searchInput.value = ''; });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) searchResults.hidden = true; });
@@ -152,10 +168,11 @@ toggle.addEventListener('click', () => {
   const open = document.body.classList.toggle('nav-open');
   toggle.setAttribute('aria-expanded', open);
 });
-window.addEventListener('hashchange', () => document.body.classList.remove('nav-open'));
+onNavigate(() => { document.body.classList.remove('nav-open'); toggle.setAttribute('aria-expanded', false); });
 
 onChange(() => { renderAuthNav(); route(); });
-window.addEventListener('hashchange', route);
+startRouter();
+onNavigate(route);
 
 // An email link that failed (used twice, expired) comes back as ?error=…#error=…, which the
 // router would read as a page name. Clean the address and explain on the sign-in page instead.
@@ -164,12 +181,13 @@ const authError = (() => {
   const h = new URLSearchParams(location.hash.slice(1));
   const code = p.get('error_code') || h.get('error_code');
   if (!code && !p.get('error') && !h.get('error')) return null;
-  history.replaceState(null, '', location.pathname + '#/signin');
+  history.replaceState(null, '', '/signin');
   return code === 'otp_expired'
     ? 'That email link has expired or was already used. Request a new one below.'
     : (p.get('error_description') || h.get('error_description') || 'That email link didn’t work. Please try again.');
 })();
 
+upgradeOldLink();
 await initStore();
 renderAuthNav();
 route();

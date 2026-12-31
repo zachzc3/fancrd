@@ -1,4 +1,4 @@
-// Classic rivalries for the "Who wins the next one?" polls on #/rivalries.
+// Classic rivalries for the "Who wins the next one?" polls on /rivalries.
 // a and b are team ids from js/data/venues.js. site is a venue id for rivalries played at a
 // neutral site; otherwise the photo comes from team a's home venue.
 export const RIVALRIES = [

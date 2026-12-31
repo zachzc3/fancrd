@@ -3,17 +3,28 @@
 Stage 1 site (NFL, CFB, MLB). Served by GitHub Pages at the root of
 fancrd.com. `preview/` only redirects old links to the homepage.
 
-Accounts and saved data run on Supabase; `supabase/schema.sql` holds the tables and access rules. Signed-out visitors see a read-only sample fan.
+Accounts and saved data run on Supabase; `supabase/schema.sql` holds the tables and access rules. Signed-out visitors can browse everything and try the season checklist; the sample fan appears only on the demo pages (`DEMO` in `js/main.js`), always labelled.
 
 ## Run locally
 
 From the repo root:
 
 ```bash
-python -m http.server 8123
+python scripts/serve.py
 ```
 
 Then open http://localhost:8123/
+
+## Page addresses
+
+Pages have real addresses (`/venue/wrigley`). Old `#/venue/wrigley` links still work. `scripts/build_pages.mjs`
+writes an HTML file for each fixed page and venue, plus `404.html` (which draws fan profiles and other
+addresses without a file), `sitemap.xml` and `robots.txt`. **Run it after editing `index.html`, the venue data or
+`js/views/legal.js`**, and commit what it writes; don't edit the generated files by hand:
+
+```bash
+node scripts/build_pages.mjs
+```
 
 ## Layout
 
@@ -21,7 +32,10 @@ Then open http://localhost:8123/
 |---|---|
 | `index.html` | Page shell, header, fonts, Leaflet map library |
 | `css/styles.css` | All styling (brand colors are the `:root` variables at the top) |
-| `js/main.js` | Router (`#/profile`, `#/venues`, …), header, search |
+| `js/main.js` | Which view draws which address, header, search |
+| `js/router.js` | Navigation without page reloads, and upgrading old `#/` links |
+| `js/components/pending-games.js` | Games a visitor checks before joining, added to their log after sign-in |
+| `js/views/legal.js` | Privacy policy and terms: keep them in step with what the site saves and shares |
 | `js/store.js` | Data layer: Supabase client, sign-in, profiles, logs, follows, photos |
 | `js/badges-engine.js` | Rules that decide when each badge is earned |
 | `js/data/badges.js` | Generated from `Badges (cleaned).xlsx` |
@@ -36,12 +50,12 @@ Then open http://localhost:8123/
 | `js/photos.js` | Real venue photos and Wikipedia intros, looked up in the visitor's browser and cached |
 | `js/data/venue-photos.js` | Photo picks: Wikipedia titles for ambiguous names, pinned Commons files, venues to skip |
 | `js/components/venue-card.js` | Venue card with photo, used on Home, Venues and venue pages |
-| `js/views/recap.js` | Year in review (`#/recap`, `#/recap/2025`) |
-| `js/views/rivalries.js`, `js/data/rivalries.js` | Rivalry polls (`#/rivalries`); picks are kept in the browser, vote totals are samples |
-| `js/components/badge-art.js`, `js/views/badges.js` | Fancrd's own badge artwork (SVG, drawn in code) and the badge gallery (`#/badges`) |
+| `js/views/recap.js` | Year in review (`/recap`, `/recap/2025`) |
+| `js/views/rivalries.js`, `js/data/rivalries.js` | Rivalry polls (`/rivalries`); picks are kept in the browser |
+| `js/components/badge-art.js`, `js/views/badges.js` | Fancrd's own badge artwork (SVG, drawn in code) and the badge gallery (`/badges`) |
 | `js/game-stats.js` | Game-day stats: your team's record, weather at the venue (Open-Meteo, looked up in the browser and cached) and the crowd from the game files |
-| `js/views/plan.js`, `js/components/plans.js`, `js/data/sample-plans.js` | Planning to go (`#/plan`): upcoming games you and the fans you follow plan to attend. Needs `supabase/migrations/2026-12-30-plans.sql` |
-| `js/views/credits.js` | Photo and data credits (`#/credits`); `#/credits?audit` shows every venue's photo as a tile |
+| `js/views/plan.js`, `js/components/plans.js`, `js/data/sample-plans.js` | Planning to go (`/plan`): upcoming games you and the fans you follow plan to attend. Needs `supabase/migrations/2026-12-30-plans.sql` |
+| `js/views/credits.js` | Photo and data credits (`/credits`); `/credits?audit` shows every venue's photo as a tile |
 | `data/games/` | Game files the autofill reads, built by `scripts/build_games.py` (see below) |
 | `img/logos/` | Team logos, `<team id>.png`, 96px |
 
@@ -68,18 +82,18 @@ Every venue shows a real, freely licensed photo with its credit (author, licence
 `js/photos.js` picks one in this order: a file pinned in `PHOTO_FILES` (all featured and former
 venues are pinned), the lead image of the venue's Wikipedia article, then the image Wikidata lists
 for it, then the Wikipedia article nearest the venue's coordinates. Only free licences are used
-(Wikipedia's `pilicense=free`, and anything marked non-free is dropped). Images load from
-Wikimedia's servers; results are cached in the visitor's browser for two weeks.
+(Wikipedia's `pilicense=free`, and anything marked non-free is dropped). Photos saved in
+`img/venues/` (listed in `js/data/local-photos.js`) come first and need no lookup; the rest load from
+Wikimedia's servers, with results cached in the visitor's browser for two weeks.
 
-To change a venue's photo, put its Commons file name in `PHOTO_FILES` and bump `CACHE_KEY` in
-`js/photos.js`. `#/credits?audit` shows every venue as a tile (red = no photo) with where its photo
+To change a venue's photo, remove its entry from `js/data/local-photos.js`, put its Commons file name in `PHOTO_FILES` and bump `CACHE_KEY` in
+`js/photos.js`. `/credits?audit` shows every venue as a tile (red = no photo) with where its photo
 came from. Venue pages also show the first few sentences of the venue's Wikipedia article
 (CC BY-SA, linked).
 
 ## Before launch
 
-- Replace sample data with a real sports data feed and verify venue details
+- Verify venue details against an official feed
 - Custom email sender (Supabase's built-in one is rate limited) and an account deletion flow
 - Photo moderation, a real username blocklist, and a hosted map tile provider
 - Team logos are used without a league license (owner's call); revisit before any commercial push
-- Venue photos are hotlinked from Wikimedia; for heavy traffic, copy the chosen files into the repo (keep the credits)

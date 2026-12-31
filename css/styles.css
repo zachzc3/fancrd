@@ -119,13 +119,6 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 .hero h1 { font-size: clamp(38px, 6vw, 68px); text-transform: uppercase; letter-spacing: -.01em; }
 .lead { font-size: 18px; color: var(--text-2); max-width: 560px; }
 .hero__cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 22px 0 14px; }
-.hero__art { position: relative; aspect-ratio: 1; max-width: 420px; justify-self: center; width: 100%; }
-.hero__field { position: absolute; inset: 0; border-radius: 50%; background:
-  radial-gradient(circle at 50% 60%, rgba(227, 10, 10, .25), transparent 60%),
-  repeating-linear-gradient(90deg, transparent 0 38px, rgba(255, 255, 255, .06) 38px 40px); }
-.hero__art img { position: relative; width: 78%; margin: 11%; border-radius: 28px; box-shadow: var(--shadow); animation: float 4s ease-in-out infinite; }
-@keyframes float { 50% { transform: translateY(-12px); } }
-@media (prefers-reduced-motion: reduce) { .hero__art img { animation: none; } }
 
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 40px; }
 .feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; text-decoration: none; transition: border-color .15s, transform .15s; }
@@ -429,7 +422,6 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
   .search { order: 4; width: 100%; }
   .search__results { left: 0; right: 0; width: auto; }
   .hero, .two-col, .venue-hero, .rank-grid, .stub-detail__grid { grid-template-columns: 1fr; }
-  .hero__art { max-width: 260px; order: -1; }
   .features { grid-template-columns: 1fr; }
   .profile-top { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; }
   .fav-teams, .statline { justify-content: center; }
@@ -451,23 +443,12 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
   .map { height: 320px; }
 }
 
-/* Waitlist + social links */
-.waitlist { margin: 22px 0 6px; max-width: 520px; }
-.waitlist h2 { margin-bottom: 10px; }
-.waitlist__row { display: flex; gap: 10px; }
-.waitlist__row input[type="email"] { flex: 1; min-width: 0; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 11px 18px; font: inherit; }
-.waitlist__hp { position: absolute; left: -9999px; }
-.waitlist__status { margin: 10px 0 4px; font-weight: 600; }
-.waitlist__status:empty { display: none; }
-.waitlist__status.error { color: var(--err); }
-.waitlist__status.success { color: #6fe09b; font-size: 18px; }
-.waitlist .small { margin-top: 10px; }
+/* Social links */
 .social-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .social-links a { color: var(--muted); text-decoration: none; }
 .social-links a:hover { color: var(--text); text-decoration: underline; }
 @media (max-width: 560px) {
-  .waitlist__row { flex-direction: column; }
-}
+  }
 
 /* Google sign-in + username prompt */
 [data-google] { margin: 18px 0 14px; }
@@ -582,24 +563,12 @@ main.wrap { flex: 1; padding-top: 28px; padding-bottom: 60px; }
 .venue-banner__credit { position: absolute; right: 12px; bottom: 8px; font-size: 11px; color: rgba(255,255,255,.75); max-width: 60%; text-align: right; text-shadow: 0 1px 3px #000; }
 .venue-banner__credit a { color: inherit; }
 
-/* Home hero: a hand of venue "cards" */
-.hero__cards { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1 / 1; justify-self: center; }
-.photo-card { position: absolute; width: 54%; aspect-ratio: 5 / 7; border-radius: 16px; padding: 10px; background: var(--paper); box-shadow: var(--shadow); text-decoration: none; color: var(--paper-ink); display: flex; flex-direction: column; transition: transform .25s; }
-.photo-card__img { flex: 1; border-radius: 10px; position: relative; }
-.photo-card__name { color: inherit; text-decoration: none; font: 700 15px/1.2 var(--display); text-transform: uppercase; margin-top: 8px; letter-spacing: .02em; }
-.photo-card__meta { font-size: 11px; color: #6b5d48; display: flex; justify-content: space-between; gap: 8px; }
-.photo-card__meta a { color: inherit; }
-.photo-card__logo { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 9px; background: #1d1d1d; padding: 3px; }
-.photo-card:nth-child(1) { left: -2%; top: 14%; transform: rotate(-10deg); }
-.photo-card:nth-child(2) { left: 23%; top: 0; transform: rotate(1deg); z-index: 2; }
-.photo-card:nth-child(3) { right: -2%; top: 16%; transform: rotate(10deg); }
-.photo-card:hover { transform: rotate(0) translateY(-8px) scale(1.03); z-index: 3; }
-@media (max-width: 860px) { .hero__cards { max-width: 340px; order: -1; } }
 
 /* Credits page */
 .credit-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 .credit-list li { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
-.credit-list__thumb { flex: none; width: 88px; height: 56px; border-radius: 6px; background: #333 center / cover; }
+.credit-list__thumb { flex: none; width: 88px; height: 56px; border-radius: 6px; background: #333; overflow: hidden; }
+.credit-list__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .credit-list .small a { color: var(--text); }
 .plain-list { padding-left: 18px; }
 .plain-list li { margin-bottom: 6px; }
@@ -654,8 +623,6 @@ a.recap-card:hover { border-color: var(--red); }
 .recap-promo__text h2 { font-size: 30px; text-transform: uppercase; margin: 0; }
 .near-me .venue-grid:empty { display: none; }
 @media (max-width: 860px) { .recap-promo { grid-template-columns: 1fr; } .recap-promo__photos { min-height: 140px; } }
-.hero__credit { position: absolute; left: 0; right: 0; bottom: -34px; margin: 0; text-align: center; font-size: 11px; color: var(--muted); }
-.hero__credit a { color: inherit; }
 .venue-about { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; padding: 16px 20px; margin: 0 0 28px; max-width: 860px; }
 .venue-about p { margin: 0 0 6px; color: var(--text-2); }
 .venue-about .small a { color: var(--muted); }
@@ -667,7 +634,6 @@ a.recap-card:hover { border-color: var(--red); }
   .venue-card__rating { font-size: 12px; gap: 4px; }
   .venue-card__rating .star { font-size: 11px; }
   .venue-card__photo .team-chip.has-logo { width: 30px; height: 30px; min-width: 30px; padding: 3px; }
-  .hero__cards { max-width: 300px; margin-bottom: 44px; }
   .stamp-grid { grid-template-columns: 1fr 1fr; }
   .recap-stats { grid-template-columns: 1fr 1fr; }
 }
@@ -938,3 +904,30 @@ a.vs-bucket:hover > span:first-child { text-decoration: underline; }
 .mini-matchup { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .mini-matchup .mini-logo { width: 20px; height: 20px; }
 .fan-team { width: 24px; height: 24px; }
+
+/* Home: sample card, try-it picker, badges */
+.btn--lg { padding: 14px 26px; font-size: 16px; }
+.btn-row--center { justify-content: center; }
+.hero__sample { justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.hero__sample p { text-align: center; max-width: 300px; margin: 0; }
+.try-it { display: grid; grid-template-columns: 1fr 1.5fr; gap: 28px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; margin-bottom: 40px; scroll-margin-top: 90px; }
+.try-it h2 { font-size: 28px; }
+.try-it p { margin: 0; }
+.try-it .season-controls { margin: 0; align-items: end; }
+.home-badges { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+.home-badges a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; text-decoration: none; font-size: 14px; }
+.home-badges small { font-size: 12px; }
+.final-cta { text-align: center; padding: 34px 0 10px; }
+.final-cta h2 { font-size: 34px; text-transform: uppercase; }
+.pending { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.form .check-row input { width: auto; }
+.legal { max-width: 720px; margin: 0 auto; }
+.legal h2 { margin-top: 1.5em; }
+.legal li { margin-bottom: .5em; }
+@media (max-width: 860px) {
+  .hero { padding-top: 8px; gap: 30px; }
+  .try-it { grid-template-columns: 1fr; padding: 20px; gap: 16px; }
+  .home-badges { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 560px) { .home-badges { grid-template-columns: repeat(2, 1fr); } .hero__cta .btn { flex: 1 1 auto; } }

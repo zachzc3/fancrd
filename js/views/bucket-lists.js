@@ -1,4 +1,4 @@
-// Stadium bucket lists (#/bucket-lists): progress through every league, conference and division,
+// Stadium bucket lists (/bucket-lists): progress through every league, conference and division,
 // with a medal for each one finished. Worked out from the fan's logs, so nothing extra is stored.
 import { getLogs, getProfile, isSignedIn } from '../store.js';
 import { BUCKET_GROUPS, bucketProgress, closestToDone } from '../data/bucket-lists.js';
@@ -13,7 +13,7 @@ export function renderBucketLists(root) {
   const byId = Object.fromEntries(progress.map(p => [p.id, p]));
   const done = progress.filter(p => p.done);
   const next = closestToDone(progress).slice(0, 3);
-  const focus = new URLSearchParams(location.hash.split('?')[1] || '').get('list');
+  const focus = new URLSearchParams(location.search).get('list');
 
   root.innerHTML = `
   <section class="passport-head">
@@ -27,7 +27,7 @@ export function renderBucketLists(root) {
       <div><b>${progress.filter(p => p.have.length && !p.done).length}</b><span>In progress</span></div>
     </div>
   </section>
-  ${isSignedIn() ? '' : '<p class="next-up"><span class="eyebrow">Try it out</span><b>This shows the sample fan’s progress. <a href="#/join">Create your Fancrd</a> to track your own.</b></p>'}
+  ${isSignedIn() ? '' : '<p class="next-up"><span class="eyebrow">Try it out</span><b>This shows the sample fan’s progress. <a href="/join">Create your Fancrd</a> to track your own.</b></p>'}
 
   ${done.length ? `<section class="section"><div class="section__head"><h2>Medals earned</h2><span class="muted">${done.length}</span></div>
     <div class="bucket-medals">${done.map(p => `<a href="#list-${p.id}" data-jump="${p.id}" class="bucket-medals__item">${bucketMedal(p, 72)}<small>${esc(p.name)}</small></a>`).join('')}</div></section>` : ''}

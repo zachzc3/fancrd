@@ -1,4 +1,5 @@
 // Visited-venues map (Leaflet, loaded globally from cdnjs in index.html).
+import { navigate } from '../router.js';
 import { VENUE_BY_ID } from '../data/venues.js';
 import { esc } from './ui.js';
 
@@ -27,7 +28,7 @@ export function mountVisitMap(el, logs, { mode = 'pins' } = {}) {
       if (!v) return;
       const tip = `<b>${esc(v.name)}</b><br>${esc(v.city)}, ${esc(v.state)}<br>${n} visit${n > 1 ? 's' : ''}<br><span class="map-tip__go">Open the venue page →</span>`;
       // A pin opens the stadium's own page
-      const go = () => { location.hash = `#/venue/${id}`; };
+      const go = () => { navigate(`/venue/${id}`); };
       if (m === 'heat') {
         const t = n / max;
         L.circle([v.lat, v.lng], { radius: 60000 + 140000 * t, stroke: false, fillColor: '#e30a0a', fillOpacity: 0.25 + 0.45 * t })
@@ -35,7 +36,7 @@ export function mountVisitMap(el, logs, { mode = 'pins' } = {}) {
       } else {
         // A real link inside each pin, so it can be tabbed to and read out, and opens the page natively
         const icon = L.divIcon({ className: 'map-pin', iconSize: [16, 16],
-          html: `<a class="map-pin__dot" href="#/venue/${esc(id)}" aria-label="${esc(v.name)}, ${n} visit${n > 1 ? 's' : ''}"></a>` });
+          html: `<a class="map-pin__dot" href="/venue/${esc(id)}" aria-label="${esc(v.name)}, ${n} visit${n > 1 ? 's' : ''}"></a>` });
         L.marker([v.lat, v.lng], { icon, keyboard: false, riseOnHover: true })
           .bindTooltip(tip, { direction: 'top', offset: [0, -8] }).addTo(layer);
       }
